@@ -186,9 +186,9 @@ test.describe('CLI Integration', () => {
   // --- Cron ---
 
   test('cron list returns response', async () => {
-    // Cron may return error in test mode — accept 0, 2, or 6
-    const { exitCode } = await mc('cron', 'list')
-    expect([0, 2, 6]).toContain(exitCode)
+    const { exitCode, parsed } = await mc('cron', 'list')
+    expect(exitCode).toBe(0)
+    expect(parsed.data?.jobs ?? parsed.jobs).toBeInstanceOf(Array)
   })
 
   // --- Connect ---

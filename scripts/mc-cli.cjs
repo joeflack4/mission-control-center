@@ -531,7 +531,7 @@ const commands = {
   },
 
   cron: {
-    list: () => ({ method: 'GET', route: '/api/cron' }),
+    list: () => ({ method: 'GET', route: '/api/cron?action=list' }),
     create: (flags) => ({ method: 'POST', route: '/api/cron', body: bodyFromFlags(flags) || {} }),
     update: (flags) => ({ method: 'POST', route: '/api/cron', body: bodyFromFlags(flags) || {} }),
     pause: (flags) => ({ method: 'POST', route: '/api/cron', body: bodyFromFlags(flags) || {} }),
@@ -610,7 +610,7 @@ async function handleEventsWatch(flags, ctx) {
       },
     });
   } else {
-    console.log(`Watching events at ${normalizeBaseUrl(ctx.baseUrl)}${route}`);
+    console.log(`Watching events at ${ctx.baseUrl}${route}`);
     console.log('Press Ctrl+C to stop.\n');
     await sseStream({
       baseUrl: ctx.baseUrl,

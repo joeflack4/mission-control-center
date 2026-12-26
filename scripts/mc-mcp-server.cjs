@@ -586,7 +586,7 @@ const TOOLS = [
     name: 'mc_list_cron',
     description: 'List all cron jobs',
     inputSchema: { type: 'object', properties: {}, required: [] },
-    handler: async () => api('GET', '/api/cron'),
+    handler: async () => api('GET', '/api/cron?action=list'),
   },
 
   // --- Status ---
