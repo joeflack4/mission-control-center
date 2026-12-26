@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { API_KEY_HEADER } from './helpers'
+import { API_KEY_HEADER, adminHeaders } from './helpers'
 
 test.describe('Skills Registry', () => {
 
@@ -71,7 +71,7 @@ test.describe('Skills Registry', () => {
 
   test('POST rejects missing source', async ({ request }) => {
     const res = await request.post('/api/skills/registry', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: { slug: 'test/skill', targetRoot: 'user-agents' },
     })
     expect(res.status()).toBe(400)
@@ -79,7 +79,7 @@ test.describe('Skills Registry', () => {
 
   test('POST rejects invalid source', async ({ request }) => {
     const res = await request.post('/api/skills/registry', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: { source: 'github', slug: 'test/skill', targetRoot: 'user-agents' },
     })
     expect(res.status()).toBe(400)
@@ -87,7 +87,7 @@ test.describe('Skills Registry', () => {
 
   test('POST rejects missing slug', async ({ request }) => {
     const res = await request.post('/api/skills/registry', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: { source: 'clawhub', targetRoot: 'user-agents' },
     })
     expect(res.status()).toBe(400)
@@ -95,7 +95,7 @@ test.describe('Skills Registry', () => {
 
   test('POST rejects invalid targetRoot', async ({ request }) => {
     const res = await request.post('/api/skills/registry', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: { source: 'clawhub', slug: 'test/skill', targetRoot: 'global-root' },
     })
     expect(res.status()).toBe(400)
@@ -103,7 +103,7 @@ test.describe('Skills Registry', () => {
 
   test('POST rejects excessively long slug', async ({ request }) => {
     const res = await request.post('/api/skills/registry', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: { source: 'clawhub', slug: 'a'.repeat(201), targetRoot: 'user-agents' },
     })
     expect(res.status()).toBe(400)

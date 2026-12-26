@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import { NextRequest, NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
+import { denyKeys } from '@/lib/signed-in'
 import { detectAllRuntimes, detectRuntime, getRuntimeCapabilities, startInstall, getInstallJob, getActiveJobs, generateDockerSidecar } from '@/lib/agent-runtimes'
 import type { RuntimeId, DeploymentMode } from '@/lib/agent-runtimes'
 import { runtimeInstallsEnabled } from '@/lib/runtime-install-security'
@@ -44,6 +45,9 @@ export async function POST(request: NextRequest) {
   const { action } = body
 
   if (action === 'install') {
+    const keyDenied = denyKeys(auth.user)
+    if (keyDenied) return keyDenied
+
     const runtime = body.runtime as RuntimeId
     const mode = (body.mode || 'local') as DeploymentMode
     if (!runtime || !VALID_RUNTIMES.has(runtime)) {

@@ -6591,6 +6591,7 @@
         "summary": "List integrations",
         "operationId": "listIntegrations",
         "responses": {
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "200": {
             "description": "Integration list",
             "content": {
@@ -7857,6 +7858,7 @@
           }
         },
         "responses": {
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "200": { "description": "OK" },
           "400": { "description": "Bad request" },
           "401": { "description": "Unauthorized" },
@@ -11333,6 +11335,7 @@
           }
         },
         "responses": {
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "200": {
             "description": "Delivery retried"
           }
@@ -13351,6 +13354,7 @@
           }
         },
         "responses": {
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "200": {
             "description": "Action result",
             "content": { "application/json": { "schema": { "type": "object" } } }
@@ -13752,6 +13756,7 @@
           }
         },
         "responses": {
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "200": {
             "description": "Flight Deck launched",
             "content": { "application/json": { "schema": { "type": "object" } } }
@@ -13781,6 +13786,7 @@
           }
         },
         "responses": {
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "200": {
             "description": "Terminal opened",
             "content": {
@@ -13997,6 +14003,7 @@
           }
         },
         "responses": {
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "200": {
             "description": "Action result",
             "content": { "application/json": { "schema": { "type": "object" } } }

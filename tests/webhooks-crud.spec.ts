@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { API_KEY_HEADER, createTestWebhook, deleteTestWebhook } from './helpers'
+import { createTestWebhook, deleteTestWebhook, adminHeaders } from './helpers'
 
 test.describe('Webhooks CRUD', () => {
   const cleanup: number[] = []
@@ -27,7 +27,7 @@ test.describe('Webhooks CRUD', () => {
 
   test('POST rejects invalid URL', async ({ request }) => {
     const res = await request.post('/api/webhooks', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: { name: 'bad-url-hook', url: 'not-a-url' },
     })
     expect(res.status()).toBe(400)
@@ -35,7 +35,7 @@ test.describe('Webhooks CRUD', () => {
 
   test('POST rejects missing name', async ({ request }) => {
     const res = await request.post('/api/webhooks', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: { url: 'https://example.com/hook' },
     })
     expect(res.status()).toBe(400)
@@ -47,7 +47,7 @@ test.describe('Webhooks CRUD', () => {
     const { id } = await createTestWebhook(request)
     cleanup.push(id)
 
-    const res = await request.get('/api/webhooks', { headers: API_KEY_HEADER })
+    const res = await request.get('/api/webhooks', { headers: await adminHeaders() })
     expect(res.status()).toBe(200)
     const body = await res.json()
     expect(body.webhooks).toBeDefined()
@@ -66,7 +66,7 @@ test.describe('Webhooks CRUD', () => {
     cleanup.push(id)
 
     const res = await request.put('/api/webhooks', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: { id, name: 'updated-hook' },
     })
     expect(res.status()).toBe(200)
@@ -79,7 +79,7 @@ test.describe('Webhooks CRUD', () => {
     cleanup.push(id)
 
     const res = await request.put('/api/webhooks', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: { id, regenerate_secret: true },
     })
     expect(res.status()).toBe(200)
@@ -90,7 +90,7 @@ test.describe('Webhooks CRUD', () => {
 
   test('PUT returns 404 for missing webhook', async ({ request }) => {
     const res = await request.put('/api/webhooks', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: { id: 999999, name: 'nope' },
     })
     expect(res.status()).toBe(404)
@@ -102,7 +102,7 @@ test.describe('Webhooks CRUD', () => {
     const { id } = await createTestWebhook(request)
 
     const res = await request.delete('/api/webhooks', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: { id },
     })
     expect(res.status()).toBe(200)
@@ -119,7 +119,7 @@ test.describe('Webhooks CRUD', () => {
     expect(fullSecret.length).toBeGreaterThan(10)
 
     // Read (secret should be masked)
-    const listRes = await request.get('/api/webhooks', { headers: API_KEY_HEADER })
+    const listRes = await request.get('/api/webhooks', { headers: await adminHeaders() })
     const listBody = await listRes.json()
     const found = listBody.webhooks.find((w: any) => w.id === id)
     expect(found.secret).toContain('••••••')
@@ -127,14 +127,14 @@ test.describe('Webhooks CRUD', () => {
 
     // Update
     const updateRes = await request.put('/api/webhooks', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: { id, name: 'lifecycle-hook' },
     })
     expect(updateRes.status()).toBe(200)
 
     // Delete
     const deleteRes = await request.delete('/api/webhooks', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: { id },
     })
     expect(deleteRes.status()).toBe(200)

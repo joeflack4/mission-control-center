@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { API_KEY_HEADER } from './helpers'
+import { API_KEY_HEADER, adminHeaders } from './helpers'
 
 test.describe('Channels API', () => {
   test('GET /api/channels returns channels array or error', async ({ request }) => {
@@ -26,7 +26,7 @@ test.describe('Channels API', () => {
 
   test('POST /api/channels requires action param', async ({ request }) => {
     const res = await request.post('/api/channels', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: {},
     })
     expect(res.status()).toBe(400)
@@ -36,7 +36,7 @@ test.describe('Channels API', () => {
 
   test('POST /api/channels with unknown action returns 400', async ({ request }) => {
     const res = await request.post('/api/channels', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: { action: 'nonexistent-action-e2e' },
     })
     // Either 400 for unknown action, or 502 if gateway is unreachable

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createHash } from 'node:crypto'
 import { requireRole } from '@/lib/auth'
+import { denyKeys } from '@/lib/signed-in'
 import { config } from '@/lib/config'
 import { logger } from '@/lib/logger'
 import { execApprovalLimiter } from '@/lib/rate-limit'
@@ -113,6 +114,8 @@ async function getAllowlist(): Promise<NextResponse> {
 export async function PUT(request: NextRequest) {
   const auth = requireRole(request, 'operator')
   if ('error' in auth) return NextResponse.json({ error: auth.error }, { status: auth.status })
+  const keyDenied = denyKeys(auth.user)
+  if (keyDenied) return keyDenied
 
   const rateCheck = execApprovalLimiter(`${auth.user.workspace_id}:${auth.user.id}`)
   if (rateCheck) return rateCheck
@@ -185,6 +188,8 @@ export async function PUT(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const auth = requireRole(request, 'operator')
   if ('error' in auth) return NextResponse.json({ error: auth.error }, { status: auth.status })
+  const keyDenied = denyKeys(auth.user)
+  if (keyDenied) return keyDenied
 
   const rateCheck = execApprovalLimiter(`${auth.user.workspace_id}:${auth.user.id}`)
   if (rateCheck) return rateCheck

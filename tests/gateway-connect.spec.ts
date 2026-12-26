@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { API_KEY_HEADER } from './helpers'
+import { adminHeaders } from './helpers'
 
 test.describe('Gateway Connect API', () => {
   const cleanup: number[] = []
@@ -7,7 +7,7 @@ test.describe('Gateway Connect API', () => {
   test.afterEach(async ({ request }) => {
     for (const id of cleanup) {
       await request.delete('/api/gateways', {
-        headers: API_KEY_HEADER,
+        headers: await adminHeaders(),
         data: { id },
       }).catch(() => {})
     }
@@ -16,7 +16,7 @@ test.describe('Gateway Connect API', () => {
 
   test('returns ws_url and token for selected gateway', async ({ request }) => {
     const createRes = await request.post('/api/gateways', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: {
         name: `e2e-gw-${Date.now()}`,
         host: 'https://example.tailnet.ts.net:4443/sessions',
@@ -30,7 +30,7 @@ test.describe('Gateway Connect API', () => {
     cleanup.push(gatewayId)
 
     const connectRes = await request.post('/api/gateways/connect', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: { id: gatewayId },
     })
     expect(connectRes.status()).toBe(200)
@@ -43,7 +43,7 @@ test.describe('Gateway Connect API', () => {
 
   test('returns 404 for unknown gateway', async ({ request }) => {
     const res = await request.post('/api/gateways/connect', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: { id: 999999 },
     })
     expect(res.status()).toBe(404)
@@ -51,7 +51,7 @@ test.describe('Gateway Connect API', () => {
 
   test('preserves token query param from gateway host URL', async ({ request }) => {
     const createRes = await request.post('/api/gateways', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: {
         name: `e2e-gw-token-url-${Date.now()}`,
         host: 'https://example.tailnet.ts.net:4443/sessions?token=url-token-123&foo=bar',
@@ -64,7 +64,7 @@ test.describe('Gateway Connect API', () => {
     cleanup.push(gatewayId)
 
     const connectRes = await request.post('/api/gateways/connect', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: { id: gatewayId },
     })
     expect(connectRes.status()).toBe(200)
@@ -77,7 +77,7 @@ test.describe('Gateway Connect API', () => {
 
   test('uses wss when forwarded proto indicates https behind proxy', async ({ request }) => {
     const createRes = await request.post('/api/gateways', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: {
         name: `e2e-gw-forwarded-proto-${Date.now()}`,
         host: 'example.tailnet.ts.net',
@@ -92,7 +92,7 @@ test.describe('Gateway Connect API', () => {
 
     const connectRes = await request.post('/api/gateways/connect', {
       headers: {
-        ...API_KEY_HEADER,
+        ...(await adminHeaders()),
         'x-forwarded-proto': 'https',
       },
       data: { id: gatewayId },

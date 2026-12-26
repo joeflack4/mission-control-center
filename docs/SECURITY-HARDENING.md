@@ -331,9 +331,20 @@ The global API key (`API_KEY` env var) grants full `admin` access. When agents u
 
 This violates least-privilege. A compromised agent session leaks admin access.
 
-The global key and agent keys are refused for these, which need a signed-in admin: creating, changing and deleting
-users, deciding access requests, rotating the global key, changing `security.*` settings, creating agent keys and
-creating OS users, and queuing, approving and running tenant provisioning jobs.
+The global key and agent keys are refused for these, which need a signed-in person:
+
+- users, access requests, workspaces, rotating the global key, creating and revoking agent keys, your own profile
+- creating OS users, and queuing, approving and running tenant provisioning jobs
+- secrets: reading secret settings, integrations and the environment file, gateway config and tokens, webhooks
+- setup: `security.*`, `gateway.*`, `retention.*` and auto cleanup settings, integrations, gateways, channels,
+  devices, webhooks, execution approvals, security-scan fixes
+- software and terminals: updates, `openclaw doctor` fixes, runtime installs, the Hermes hook and commands,
+  installing tmux, installing skills from a registry, opening a terminal
+- deleting in bulk: running a cleanup (a dry run is allowed), deleting a backup
+
+Agent work stays open to keys: tasks, agents, sessions, pipelines, cron, the scheduler, memory and skills. Some of
+it runs programs on this computer (starting and continuing sessions, cron jobs, pipelines), so treat every key as
+able to run commands, and keep it secret.
 
 ### Recommended: Agent-Scoped Keys
 

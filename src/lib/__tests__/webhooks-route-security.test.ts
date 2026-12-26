@@ -25,7 +25,7 @@ describe('webhooks route security', () => {
 
   it('PUT fails closed when workspace_id is missing', async () => {
     requireRoleMock.mockReturnValue({
-      user: { username: 'admin', role: 'admin' },
+      user: { id: 1, username: 'admin', role: 'admin' },
     })
 
     const { PUT } = await import('@/app/api/webhooks/route')
@@ -44,7 +44,7 @@ describe('webhooks route security', () => {
 
   it('DELETE fails closed when workspace_id is missing', async () => {
     requireRoleMock.mockReturnValue({
-      user: { username: 'admin', role: 'admin' },
+      user: { id: 1, username: 'admin', role: 'admin' },
     })
 
     const { DELETE } = await import('@/app/api/webhooks/route')
@@ -65,7 +65,7 @@ describe('webhooks route security', () => {
     const getMock = vi.fn(() => undefined)
     prepareMock.mockReturnValue({ get: getMock })
     requireRoleMock.mockReturnValue({
-      user: { username: 'admin', role: 'admin', workspace_id: 7 },
+      user: { id: 1, username: 'admin', role: 'admin', workspace_id: 7 },
     })
 
     const { PUT } = await import('@/app/api/webhooks/route')

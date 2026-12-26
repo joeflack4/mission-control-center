@@ -47,7 +47,7 @@ test.describe('Agent API keys', () => {
     expect(storedKey.key_prefix).toBe(createKeyBody.key.key_prefix)
 
     const revokeRes = await request.delete(`/api/agents/${primary.id}/keys`, {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: { key_id: createKeyBody.key.id },
     })
     expect(revokeRes.status()).toBe(200)

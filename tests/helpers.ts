@@ -100,7 +100,7 @@ export async function createTestWebhook(
 ) {
   const name = `e2e-webhook-${uid()}`
   const res = await request.post('/api/webhooks', {
-    headers: API_KEY_HEADER,
+    headers: await adminHeaders(),
     data: { name, url: 'https://example.com/hook', ...overrides },
   })
   const body = await res.json()
@@ -109,7 +109,7 @@ export async function createTestWebhook(
 
 export async function deleteTestWebhook(request: APIRequestContext, id: number) {
   return request.delete('/api/webhooks', {
-    headers: API_KEY_HEADER,
+    headers: await adminHeaders(),
     data: { id },
   })
 }

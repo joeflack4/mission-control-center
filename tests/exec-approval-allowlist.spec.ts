@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { API_KEY_HEADER } from './helpers'
+import { API_KEY_HEADER, adminHeaders } from './helpers'
 
 test.describe('Exec Approval Allowlist API', () => {
   // ── GET /api/exec-approvals?action=allowlist ──
@@ -29,7 +29,7 @@ test.describe('Exec Approval Allowlist API', () => {
     // Save with a test agent pattern
     const testAgent = `e2e-test-agent-${Date.now()}`
     const putRes = await request.put('/api/exec-approvals', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: {
         agents: { [testAgent]: [{ pattern: 'echo *' }] },
         hash: current.hash,
@@ -51,7 +51,7 @@ test.describe('Exec Approval Allowlist API', () => {
 
     // Clean up: remove the test agent by saving empty patterns
     await request.put('/api/exec-approvals', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: {
         agents: { [testAgent]: [] },
         hash: verifyBody.hash,
@@ -61,7 +61,7 @@ test.describe('Exec Approval Allowlist API', () => {
 
   test('PUT save-allowlist with stale hash returns 409', async ({ request }) => {
     const res = await request.put('/api/exec-approvals', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: {
         agents: { 'conflict-agent': [{ pattern: 'test' }] },
         hash: 'stale-hash-value-that-does-not-match',
@@ -81,7 +81,7 @@ test.describe('Exec Approval Allowlist API', () => {
       })
       const current = await getRes.json()
       await request.put('/api/exec-approvals', {
-        headers: API_KEY_HEADER,
+        headers: await adminHeaders(),
         data: {
           agents: { 'conflict-agent': [] },
           hash: current.hash,
@@ -92,7 +92,7 @@ test.describe('Exec Approval Allowlist API', () => {
 
   test('PUT save-allowlist rejects missing agents field', async ({ request }) => {
     const res = await request.put('/api/exec-approvals', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: {},
     })
     expect(res.status()).toBe(400)

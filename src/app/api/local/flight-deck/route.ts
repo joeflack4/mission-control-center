@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { existsSync, statSync } from 'node:fs'
 import { requireRole } from '@/lib/auth'
+import { denyKeys } from '@/lib/signed-in'
 import { runCommand } from '@/lib/command'
 import { denyUnscopedResourceForStrictWorkspace } from '@/lib/workspace-isolation'
 
@@ -72,6 +73,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const auth = requireRole(request, 'operator')
   if ('error' in auth) return NextResponse.json({ error: auth.error }, { status: auth.status })
+  const keyDenied = denyKeys(auth.user)
+  if (keyDenied) return keyDenied
   const isolationDeny = denyUnscopedResourceForStrictWorkspace(auth.user, 'host_administration', new URL(request.url).pathname)
   if (isolationDeny) return isolationDeny
 
