@@ -31,8 +31,8 @@ Mission Control handles authentication credentials and API keys. When deploying:
 - Review the [Environment Variables](README.md#environment-variables) section for all security-relevant configuration.
 
 API and agent keys are for agent work. They cannot read secrets, change the setup or who may sign in, install
-software, open a terminal or delete data in bulk; that takes a signed-in person. See
-[what keys cannot do](docs/SECURITY-HARDENING.md#agent-auth-least-privilege-key-guidance).
+software, open a terminal or delete backups; that takes a signed-in person. A key can still start agents and jobs, so
+keep it secret. See [what keys cannot do](docs/SECURITY-HARDENING.md#agent-auth-least-privilege-key-guidance).
 
 ## Hardening Checklist
 

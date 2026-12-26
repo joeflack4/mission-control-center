@@ -3,6 +3,7 @@ import { getDatabase } from '@/lib/db';
 import { requireRole } from '@/lib/auth';
 import { logger } from '@/lib/logger';
 import { requireAgentSelfAccess } from '@/lib/enforcement/workspace-scope';
+import { redactAuditDetail } from '@/lib/secret-settings'
 
 const ALLOWED_SECTIONS = new Set(['identity', 'audit', 'mutations', 'cost']);
 
@@ -165,6 +166,10 @@ function buildAuditTrail(db: any, agentName: string, workspaceId: number, since:
       ORDER BY created_at DESC
       LIMIT 100
     `).all(workspaceId, agentName, `%${agentName}%`, since) as any[];
+    auditEntries = auditEntries
+      .map(e => ({ ...e, detail: redactAuditDetail(e.action, e.detail) }))
+      // A match found only in a value that is not shown does not count.
+      .filter(e => e.actor === agentName || e.detail?.toLowerCase().includes(agentName.toLowerCase()));
   } catch {
     // audit_log table may not exist
   }

@@ -328,6 +328,36 @@ describe('proxy address check', () => {
     expect(await statusFor({ host: 'mc.example.com', origin: 'https://evil.example.com' }, options)).toBe(403)
   })
 
+  it.each(['POST', 'PUT', 'DELETE', 'PATCH'])('refuses a %s with an Origin that says nothing', async (method) => {
+    for (const origin of ['null', '', 'not a url', 'localhost:3000', 'file:///tmp/a.html']) {
+      expect(await statusFor({ host: 'localhost:3000', origin }, { method })).toBe(403)
+    }
+    expect(await statusFor({ host: 'localhost:3000' }, { method })).toBe(200)
+  })
+
+  it.each([
+    ['localhost:3000', 'http://localhost:3000', 200],
+    ['127.0.0.1:3000', 'http://127.0.0.1:3000', 200],
+    ['localhost:3000', 'http://localhost:9999', 403],
+    ['127.0.0.1:3000', 'http://127.0.0.1', 403],
+    ['[::1]:3000', 'http://[::1]:9999', 403],
+    ['localhost:80', 'http://localhost', 200],
+    ['localhost:443', 'https://localhost', 200],
+    // A proxy that drops the port from Host.
+    ['localhost', 'https://localhost:8443', 200],
+    // Not this computer's own name, so a proxy may be in front.
+    ['my-mac.local:3000', 'https://my-mac.local:8443', 200],
+  ])('Host %s with Origin %s gives %i', async (host, origin, status) => {
+    expect(await statusFor({ host, origin }, post)).toBe(status)
+    // Next.js adds this itself; it changes nothing.
+    expect(await statusFor({ host, origin, 'x-forwarded-host': host }, post)).toBe(status)
+  })
+
+  it('does not compare ports when a proxy says which host it forwarded for', async () => {
+    const headers = { host: '127.0.0.1:3000', 'x-forwarded-host': 'localhost:8443', origin: 'https://localhost:8443' }
+    expect(await statusFor(headers, post)).toBe(200)
+  })
+
   it('accepts Origin behind a proxy that rewrites Host, and for IPv6', async () => {
     const options = { ...post, allowed: 'mc.example.com' }
     expect(await statusFor({ host: '127.0.0.1:3000', 'x-forwarded-host': 'mc.example.com', origin: 'https://mc.example.com' }, options)).toBe(200)

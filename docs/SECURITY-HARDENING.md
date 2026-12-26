@@ -340,7 +340,10 @@ The global key and agent keys are refused for these, which need a signed-in pers
   devices, webhooks, execution approvals, security-scan fixes
 - software and terminals: updates, `openclaw doctor` fixes, runtime installs, the Hermes hook and commands,
   installing tmux, installing skills from a registry, opening a terminal
-- deleting in bulk: running a cleanup (a dry run is allowed), deleting a backup
+- deleting in bulk: running a cleanup with `/api/cleanup` (a dry run is allowed), deleting a backup
+
+A key can still trigger the scheduler's own cleanup, which only deletes what is past the retention period. A key may
+also set an agent's own gateway config.
 
 Agent work stays open to keys: tasks, agents, sessions, pipelines, cron, the scheduler, memory and skills. Some of
 it runs programs on this computer (starting and continuing sessions, cron jobs, pipelines), so treat every key as

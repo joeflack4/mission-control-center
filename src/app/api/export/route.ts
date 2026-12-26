@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
 import { getDatabase, logAuditEvent } from '@/lib/db'
 import { heavyLimiter } from '@/lib/rate-limit'
+import { redactAuditDetail } from '@/lib/secret-settings'
 
 /**
  * GET /api/export?type=audit|tasks|activities|pipelines&format=csv|json&since=UNIX&until=UNIX
@@ -57,6 +58,7 @@ export async function GET(request: NextRequest) {
       params.unshift(workspaceId)
       const scopedWhere = `WHERE ${conditions.join(' AND ')}`
       rows = db.prepare(`SELECT * FROM audit_log ${scopedWhere} ORDER BY created_at DESC LIMIT ?`).all(...params, limit)
+        .map((row: any) => ({ ...row, detail: redactAuditDetail(row.action, row.detail) }))
       headers = ['id', 'action', 'actor', 'actor_id', 'target_type', 'target_id', 'detail', 'ip_address', 'user_agent', 'workspace_id', 'created_at']
       filename = 'audit-log'
       break

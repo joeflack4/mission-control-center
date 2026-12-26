@@ -52,7 +52,7 @@ MC supports two auth methods:
 - **operator** — Create/update agents, tasks, skills, use adapters
 - **admin** — Full access including user management
 
-API key auth grants `admin` role by default. The key is set via `API_KEY` env var or the `security.api_key` DB setting.
+API key auth grants `admin` role by default, though some things still take a signed-in person ([what keys cannot do](docs/SECURITY-HARDENING.md#agent-auth-least-privilege-key-guidance)). The key is set via `API_KEY` env var or the `security.api_key` DB setting.
 
 Agents can identify themselves with the optional `X-Agent-Name` header for attribution in audit logs.
 

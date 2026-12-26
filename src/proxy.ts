@@ -51,20 +51,42 @@ function parseForwardedHost(forwarded: string | null): string[] {
  * (request.nextUrl) is not what the caller asked for, so it isn't one of these.
  */
 function getRequestHosts(request: NextRequest): string[] {
-  const forwarded = [
+  return [request.headers.get('host') || '', ...getForwardedHosts(request)].map(normalizeHostname)
+}
+
+function getForwardedHosts(request: NextRequest): string[] {
+  return [
     ...(request.headers.get('x-forwarded-host') || '').split(','),
     ...(request.headers.get('x-original-host') || '').split(','),
     ...parseForwardedHost(request.headers.get('forwarded')),
   ].filter((value) => value.trim())
-
-  return [request.headers.get('host') || '', ...forwarded].map(normalizeHostname)
 }
+
+/**
+ * Whether a browser's Origin is this app. Ports are not compared behind a reverse proxy,
+ * which may change or drop them. On this computer with no proxy they are, so that another
+ * local app doesn't count as this one.
+ */
+function isSameOrigin(request: NextRequest, requestHosts: string[], origin: string): boolean {
+  let url: URL
+  try { url = new URL(origin) } catch { return false }
+  const originName = normalizeHostname(url.host)
+  if (!originName || !requestHosts.includes(originName)) return false
+
+  const host = (request.headers.get('host') || '').trim().toLowerCase()
+  const port = /(?:\]|^[^:]*):(\d+)$/.exec(host)?.[1]
+  // Next.js fills in x-forwarded-host with the Host itself, which is not a proxy.
+  const proxied = getForwardedHosts(request).some((value) => value.trim().toLowerCase() !== host)
+  if (proxied || !port || !LOCAL_NAMES.includes(normalizeHostname(host))) return true
+  return (url.port || (url.protocol === 'https:' ? '443' : '80')) === port
+}
+
+/** The names of this computer to itself. */
+const LOCAL_NAMES = ['localhost', '127.0.0.1', '::1']
 
 function getImplicitAllowedHosts(): string[] {
   const candidates = [
-    'localhost',
-    '127.0.0.1',
-    '::1',
+    ...LOCAL_NAMES,
     normalizeHostname(os.hostname()),
   ].filter(Boolean)
 
@@ -172,15 +194,10 @@ export function proxy(request: NextRequest) {
   // CSRF Origin validation for mutating requests
   const method = request.method.toUpperCase()
   if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(method)) {
+    // A browser sends Origin. curl, the MCP server and the CLI don't.
     const origin = request.headers.get('origin')
-    if (origin) {
-      let originHost: string
-      try { originHost = new URL(origin).host } catch { originHost = '' }
-      // Ports are not compared: a reverse proxy may change or drop them.
-      const originName = normalizeHostname(originHost)
-      if (originHost && (!originName || !requestHosts.includes(originName))) {
-        return addSecurityHeaders(NextResponse.json({ error: 'CSRF origin mismatch' }, { status: 403 }), request)
-      }
+    if (origin !== null && !isSameOrigin(request, requestHosts, origin)) {
+      return addSecurityHeaders(NextResponse.json({ error: 'CSRF origin mismatch' }, { status: 403 }), request)
     }
   }
 
