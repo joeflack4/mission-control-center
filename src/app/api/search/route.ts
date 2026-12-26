@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
 import { getDatabase } from '@/lib/db'
 import { heavyLimiter } from '@/lib/rate-limit'
+import { redactAuditDetail } from '@/lib/secret-settings'
 
 interface SearchResult {
   type: 'task' | 'agent' | 'activity' | 'audit' | 'message' | 'notification' | 'webhook' | 'pipeline'
@@ -113,12 +114,15 @@ export async function GET(request: NextRequest) {
         ORDER BY created_at DESC LIMIT ?
       `).all(workspaceId, likeQ, likeQ, likeQ, limit) as any[]
       for (const a of audits) {
+        // A match found only in a value that is not shown does not count.
+        const detail = redactAuditDetail(a.action, a.detail)
+        if (![a.action, a.actor, detail].some(text => text?.toLowerCase().includes(query.toLowerCase()))) continue
         results.push({
           type: 'audit',
           id: a.id,
           title: a.action,
           subtitle: `by ${a.actor}`,
-          excerpt: truncateMatch(a.detail, query),
+          excerpt: truncateMatch(detail, query),
           created_at: a.created_at,
           relevance: 1,
         })

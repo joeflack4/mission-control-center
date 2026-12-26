@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
 import { getDatabase } from '@/lib/db'
+import { redactAuditDetail } from '@/lib/secret-settings'
 
 function safeParseJson(str: string): any {
   try { return JSON.parse(str) } catch { return str }
@@ -57,7 +58,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({
     events: rows.map((row: any) => ({
       ...row,
-      detail: row.detail ? safeParseJson(row.detail) : null,
+      detail: row.detail ? safeParseJson(redactAuditDetail(row.action, row.detail) ?? 'null') : null,
     })),
     total,
     limit,

@@ -5,6 +5,7 @@ import { config } from '@/lib/config'
 import { mutationLimiter } from '@/lib/rate-limit'
 import { validateBody, updateSettingsSchema } from '@/lib/validation'
 import { denyKeys } from '@/lib/signed-in'
+import { isSecretSetting, withoutSecretValues } from '@/lib/secret-settings'
 
 interface SettingRow {
   key: string
@@ -58,16 +59,13 @@ const settingDefinitions: Record<string, { category: string; description: string
   'onboarding.checklist_dismissed': { category: 'onboarding', description: 'Whether the onboarding checklist has been dismissed', default: 'false' },
 }
 
-/** A value a key may not read: the stored API key, or anything named like a secret. */
-const isSecretSetting = (key: string) =>
-  /^security\.api_key|(token|secret|password|passwd|api_?key|key_hash)$/i.test(key)
-
 /**
- * Changing these takes a signed-in person: who may sign in (security.*), secrets,
- * the gateway address, and what gets deleted automatically.
+ * Changing these takes a signed-in person: who may sign in (security.*), secrets, receipt
+ * signing, the hook profile, the gateway address, and automatic backups and deletion.
  */
 const needsSignIn = (key: string) =>
-  isSecretSetting(key) || /^(security\.|gateway\.|retention\.|general\.(auto_cleanup|backup_retention_count)$)/.test(key)
+  isSecretSetting(key)
+  || /^(security\.|gateway\.|retention\.|receipt_signing_|hook_profile$|general\.(auto_cleanup|auto_backup|backup_retention_count)$)/.test(key)
 
 /**
  * GET /api/settings - List all settings (grouped by category)
@@ -187,7 +185,7 @@ export async function PUT(request: NextRequest) {
     action: 'settings_update',
     actor: auth.user.username,
     actor_id: auth.user.id,
-    detail: { updated_keys: updated, changes },
+    detail: withoutSecretValues({ updated_keys: updated, changes }),
     ip_address: ipAddress,
   })
 
@@ -229,7 +227,7 @@ export async function DELETE(request: NextRequest) {
     action: 'settings_reset',
     actor: auth.user.username,
     actor_id: auth.user.id,
-    detail: { key, old_value: existing.value },
+    detail: withoutSecretValues({ key: String(key), old_value: existing.value }),
     ip_address: ipAddress,
   })
 
