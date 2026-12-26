@@ -21,8 +21,18 @@ function envFlag(name: string): boolean {
   return v === '1' || v === 'true' || v === 'yes' || v === 'on'
 }
 
+/**
+ * The name in "host" or "host:port", lower case, with no brackets, port or last dot.
+ * Empty when it can't be read.
+ */
 function normalizeHostname(raw: string): string {
-  return raw.trim().replace(/^\[|\]$/g, '').split(':')[0].replace(/\.$/, '').toLowerCase()
+  const value = raw.trim().toLowerCase()
+  const bracketed = /^\[([0-9a-f.]*:[0-9a-f:.]*)\](?::\d*)?$/.exec(value)
+  // Two or more colons without brackets: an IPv6 address with no port.
+  const bare = value.indexOf(':') !== value.lastIndexOf(':') ? value : value.replace(/:\d*$/, '')
+  const name = (bracketed ? bracketed[1] : bare).replace(/\.$/, '')
+  // "*" is for the patterns in MC_ALLOWED_HOSTS.
+  return /^([a-z0-9_*.-]+|[0-9a-f.]*:[0-9a-f.]*:[0-9a-f:.]*)$/.test(name) ? name : ''
 }
 
 function parseForwardedHost(forwarded: string | null): string[] {
@@ -35,22 +45,19 @@ function parseForwardedHost(forwarded: string | null): string[] {
   return hosts
 }
 
-function getRequestHostCandidates(request: NextRequest): string[] {
-  const rawCandidates = [
+/**
+ * The Host header first, then every host a reverse proxy says it forwarded for.
+ * A name that can't be read, or a missing Host, is ''. The address the server listens on
+ * (request.nextUrl) is not what the caller asked for, so it isn't one of these.
+ */
+function getRequestHosts(request: NextRequest): string[] {
+  const forwarded = [
     ...(request.headers.get('x-forwarded-host') || '').split(','),
     ...(request.headers.get('x-original-host') || '').split(','),
-    ...(request.headers.get('x-forwarded-server') || '').split(','),
     ...parseForwardedHost(request.headers.get('forwarded')),
-    request.headers.get('host') || '',
-    request.nextUrl.host || '',
-    request.nextUrl.hostname || '',
-  ]
+  ].filter((value) => value.trim())
 
-  const candidates = rawCandidates
-    .map(normalizeHostname)
-    .filter(Boolean)
-
-  return [...new Set(candidates)]
+  return [request.headers.get('host') || '', ...forwarded].map(normalizeHostname)
 }
 
 function getImplicitAllowedHosts(): string[] {
@@ -82,29 +89,6 @@ function hostMatches(pattern: string, hostname: string): boolean {
   }
 
   return h === p
-}
-
-/** Normalize a host:port string by stripping default ports (80 for http, 443 for https). */
-function stripDefaultPort(host: string): string {
-  const h = host.toLowerCase()
-  if (h.endsWith(':443')) return h.slice(0, -4)
-  if (h.endsWith(':80')) return h.slice(0, -3)
-  return h
-}
-
-/**
- * Compare a request host candidate with the Origin host for CSRF validation.
- * Handles port mismatches caused by reverse proxies (e.g. Origin includes :8443
- * but the Host header may have been rewritten or stripped by the proxy).
- */
-function hostsMatchForCsrf(requestHost: string, originHost: string): boolean {
-  const a = normalizeHostname(requestHost)
-  const b = normalizeHostname(originHost)
-  if (!a || !b) return false
-  // Exact match first
-  if (a === b) return true
-  // Match after stripping default ports
-  return stripDefaultPort(a) === stripDefaultPort(b)
 }
 
 function nextResponseWithNonce(request: NextRequest): { response: NextResponse; nonce: string } {
@@ -159,7 +143,7 @@ export function proxy(request: NextRequest) {
   // Network access control.
   // In production: default-deny unless explicitly allowed.
   // In dev/test: allow all hosts unless overridden.
-  const requestHosts = getRequestHostCandidates(request)
+  const requestHosts = getRequestHosts(request)
   const allowAnyHost = envFlag('MC_ALLOW_ANY_HOST')
   const allowedPatterns = String(process.env.MC_ALLOWED_HOSTS || '')
     .split(',')
@@ -172,8 +156,9 @@ export function proxy(request: NextRequest) {
   // Non-production keeps current looser behavior (allow all unless MC_ALLOWED_HOSTS is set).
   const isProduction = process.env.NODE_ENV === 'production'
   const enforceAllowlist = isProduction ? !allowAnyHost : allowedPatterns.length > 0
+  // The Host header and every forwarded host must be allowed, not just one of them.
   const isAllowedHost = !enforceAllowlist
-    || requestHosts.some((hostName) =>
+    || requestHosts.every((hostName) =>
       implicitAllowedHosts.some((candidate) => hostMatches(candidate, hostName))
       || allowedPatterns.some((pattern) => hostMatches(pattern, hostName))
     )
@@ -191,7 +176,9 @@ export function proxy(request: NextRequest) {
     if (origin) {
       let originHost: string
       try { originHost = new URL(origin).host } catch { originHost = '' }
-      if (originHost && !requestHosts.some((h) => hostsMatchForCsrf(h, originHost))) {
+      // Ports are not compared: a reverse proxy may change or drop them.
+      const originName = normalizeHostname(originHost)
+      if (originHost && (!originName || !requestHosts.includes(originName))) {
         return addSecurityHeaders(NextResponse.json({ error: 'CSRF origin mismatch' }, { status: 403 }), request)
       }
     }
