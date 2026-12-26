@@ -91,7 +91,7 @@ In production, the `Host` header and every forwarded host must be `localhost`,
 `127.0.0.1`, `::1`, the computer's host name, or listed in `MC_ALLOWED_HOSTS`.
 When you upgrade, list every other name or IP address that browsers, agents and
 health probes use (for example a LAN IP, a Tailscale name, the public name of a
-reverse proxy or `host.docker.internal`).
+reverse proxy, `host.docker.internal` or a Docker service name such as `mission-control`).
 
 Or build and run manually:
 
