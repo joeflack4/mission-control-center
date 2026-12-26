@@ -29,7 +29,7 @@ test.describe('DELETE Body Standardization (Issue #18)', () => {
 
   test('DELETE /api/webhooks rejects without body', async ({ request }) => {
     const res = await request.delete('/api/webhooks', {
-      headers: API_KEY_HEADER
+      headers: await adminHeaders()
     })
     const body = await res.json()
     expect(body.error).toContain('body required')
@@ -56,7 +56,7 @@ test.describe('DELETE Body Standardization (Issue #18)', () => {
 
   test('DELETE /api/backup rejects without body', async ({ request }) => {
     const res = await request.delete('/api/backup', {
-      headers: API_KEY_HEADER
+      headers: await adminHeaders()
     })
     const body = await res.json()
     expect(body.error).toContain('body required')

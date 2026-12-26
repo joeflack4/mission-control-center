@@ -322,27 +322,9 @@ NEXT_PUBLIC_GATEWAY_PORT=18789
 
 ### Agent Registration
 
-The gateway must register its agents with MC on startup. Include the `agents` array in the gateway registration request:
-
-```bash
-curl -X POST http://localhost:3000/api/gateways \
-  -H "Authorization: Bearer <API_KEY>" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "sidecar-gateway",
-    "host": "127.0.0.1",
-    "port": 18789,
-    "is_primary": true,
-    "agents": [
-      { "name": "developer-1", "role": "developer" },
-      { "name": "researcher-1", "role": "researcher" }
-    ]
-  }'
-```
-
-To update the agent list on reconnect, use `PUT /api/gateways` with the same `agents` field.
-
-Alternatively, each agent can register itself via the direct connection endpoint:
+The gateway on `OPENCLAW_GATEWAY_HOST` is added by itself. Adding or changing a
+gateway (`/api/gateways`) takes a signed-in admin: an API key cannot do it. To
+register agents on startup, use the direct connection endpoint:
 
 ```bash
 curl -X POST http://localhost:3000/api/connect \

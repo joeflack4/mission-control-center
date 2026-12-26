@@ -123,7 +123,7 @@ describe('handlePtyUpgrade auth and validation', () => {
   })
 
   it('rejects a strict workspace before attaching to a global PTY session', async () => {
-    requireRoleMock.mockReturnValue({ user: { role: 'admin', workspace_id: 7, tenant_id: 1 } })
+    requireRoleMock.mockReturnValue({ user: { id: 1, role: 'admin', workspace_id: 7, tenant_id: 1 } })
     isolationDenyMock.mockReturnValue({ status: 403 })
     const { handlePtyUpgrade } = await import('@/lib/pty-websocket')
     const socket = makeSocket()
@@ -145,7 +145,7 @@ describe('handlePtyUpgrade auth and validation', () => {
   })
 
   it('upgrades when auth succeeds and params are valid', async () => {
-    requireRoleMock.mockReturnValue({ user: { role: 'admin' } })
+    requireRoleMock.mockReturnValue({ user: { id: 1, role: 'admin' } })
     const { handlePtyUpgrade } = await import('@/lib/pty-websocket')
     const socket = makeSocket()
 

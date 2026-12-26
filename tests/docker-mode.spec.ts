@@ -14,7 +14,7 @@
  */
 
 import { expect, test } from '@playwright/test'
-import { API_KEY_HEADER } from './helpers'
+import { API_KEY_HEADER, adminHeaders } from './helpers'
 
 // ─── 1. Gateway health endpoint accepts POST, not GET ────────────────────────
 
@@ -61,7 +61,7 @@ test.describe('Docker mode – lazy DB init on first request', () => {
   test('POST /api/gateways returns 201 (verifies DB write works at runtime)', async ({ request }) => {
     const name = `docker-mode-test-gw-${Date.now()}`
     const res = await request.post('/api/gateways', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: {
         name,
         host: 'http://gateway.internal:4443',
@@ -75,7 +75,7 @@ test.describe('Docker mode – lazy DB init on first request', () => {
 
     // Cleanup
     await request.delete('/api/gateways', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: { id },
     })
   })
@@ -93,7 +93,7 @@ test.describe('Docker mode – gateway connect works without home env vars', () 
   test.afterEach(async ({ request }) => {
     for (const id of cleanup.splice(0)) {
       await request.delete('/api/gateways', {
-        headers: API_KEY_HEADER,
+        headers: await adminHeaders(),
         data: { id },
       }).catch(() => {})
     }
@@ -102,7 +102,7 @@ test.describe('Docker mode – gateway connect works without home env vars', () 
   test('POST /api/gateways/connect returns ws_url derived from stored host (no env dependency)', async ({ request }) => {
     // Register a gateway that would only be reachable inside Docker
     const createRes = await request.post('/api/gateways', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: {
         name: `docker-mode-connect-${Date.now()}`,
         host: 'https://openclaw-gateway:4443/sessions',
@@ -116,7 +116,7 @@ test.describe('Docker mode – gateway connect works without home env vars', () 
     cleanup.push(gatewayId)
 
     const connectRes = await request.post('/api/gateways/connect', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: { id: gatewayId },
     })
     expect(connectRes.status()).toBe(200)
@@ -130,7 +130,7 @@ test.describe('Docker mode – gateway connect works without home env vars', () 
 
   test('POST /api/gateways/connect returns 404 for unknown id (no crash on missing env)', async ({ request }) => {
     const res = await request.post('/api/gateways/connect', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: { id: 999999 },
     })
     expect(res.status()).toBe(404)

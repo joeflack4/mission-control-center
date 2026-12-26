@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
+import { denyKeys } from '@/lib/signed-in'
 import { heavyLimiter } from '@/lib/rate-limit'
 import {
   searchRegistry,
@@ -44,6 +45,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const auth = requireRole(request, 'admin')
   if ('error' in auth) return NextResponse.json({ error: auth.error }, { status: auth.status })
+  const keyDenied = denyKeys(auth.user)
+  if (keyDenied) return keyDenied
 
   const limited = heavyLimiter(request)
   if (limited) return limited

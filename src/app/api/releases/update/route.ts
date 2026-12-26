@@ -3,6 +3,7 @@ import { execFileSync } from 'child_process'
 import { readFileSync } from 'fs'
 import { join } from 'path'
 import { requireRole } from '@/lib/auth'
+import { denyKeys } from '@/lib/signed-in'
 import { logAuditEvent } from '@/lib/db'
 import { releaseUpdateLimiter } from '@/lib/rate-limit'
 import { APP_VERSION } from '@/lib/version'
@@ -35,6 +36,8 @@ export async function POST(request: Request) {
   }
 
   const user = auth.user!
+  const keyDenied = denyKeys(user)
+  if (keyDenied) return keyDenied
   const limitKey = `${user.tenant_id ?? 1}:${user.workspace_id ?? 1}:${user.id}`
   const limited = releaseUpdateLimiter(limitKey)
   if (limited) return limited

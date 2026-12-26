@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { execFileSync, type ExecFileSyncOptionsWithStringEncoding } from 'child_process'
 import { requireRole } from '@/lib/auth'
+import { denyKeys } from '@/lib/signed-in'
 import { logAuditEvent } from '@/lib/db'
 import { hostPackageInstallLimiter } from '@/lib/rate-limit'
 import { isTmuxAvailable } from '@/lib/pty-manager'
@@ -66,6 +67,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const auth = requireRole(request, 'admin')
   if ('error' in auth) return NextResponse.json({ error: auth.error }, { status: auth.status })
+  const keyDenied = denyKeys(auth.user)
+  if (keyDenied) return keyDenied
   const isolationDeny = denyUnscopedResourceForStrictWorkspace(auth.user, 'host_administration', new URL(request.url).pathname)
   if (isolationDeny) return isolationDeny
 

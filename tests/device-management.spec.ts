@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { API_KEY_HEADER } from './helpers'
+import { API_KEY_HEADER, adminHeaders } from './helpers'
 
 test.describe('Device Management API', () => {
   // ── GET /api/nodes ────────────────────────────
@@ -32,7 +32,7 @@ test.describe('Device Management API', () => {
 
   test('POST /api/nodes approve requires requestId', async ({ request }) => {
     const res = await request.post('/api/nodes', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: { action: 'approve' },
     })
     expect(res.status()).toBe(400)
@@ -42,7 +42,7 @@ test.describe('Device Management API', () => {
 
   test('POST /api/nodes reject requires requestId', async ({ request }) => {
     const res = await request.post('/api/nodes', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: { action: 'reject' },
     })
     expect(res.status()).toBe(400)
@@ -52,7 +52,7 @@ test.describe('Device Management API', () => {
 
   test('POST /api/nodes rotate-token requires deviceId', async ({ request }) => {
     const res = await request.post('/api/nodes', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: { action: 'rotate-token' },
     })
     expect(res.status()).toBe(400)
@@ -62,7 +62,7 @@ test.describe('Device Management API', () => {
 
   test('POST /api/nodes revoke-token requires deviceId', async ({ request }) => {
     const res = await request.post('/api/nodes', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: { action: 'revoke-token' },
     })
     expect(res.status()).toBe(400)
@@ -72,7 +72,7 @@ test.describe('Device Management API', () => {
 
   test('POST /api/nodes with unknown action returns 400', async ({ request }) => {
     const res = await request.post('/api/nodes', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: { action: 'self-destruct' },
     })
     expect(res.status()).toBe(400)
@@ -82,7 +82,7 @@ test.describe('Device Management API', () => {
 
   test('POST /api/nodes without action returns 400', async ({ request }) => {
     const res = await request.post('/api/nodes', {
-      headers: API_KEY_HEADER,
+      headers: await adminHeaders(),
       data: {},
     })
     expect(res.status()).toBe(400)

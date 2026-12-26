@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
+import { denyKeys } from '@/lib/signed-in'
 import { getDatabase, logAuditEvent } from '@/lib/db'
 import { validateBody, updateWorkspaceSchema } from '@/lib/validation'
 import { logger } from '@/lib/logger'
@@ -50,6 +51,8 @@ export async function PUT(
 ) {
   const auth = requireRole(request, 'admin')
   if ('error' in auth) return NextResponse.json({ error: auth.error }, { status: auth.status })
+  const keyDenied = denyKeys(auth.user)
+  if (keyDenied) return keyDenied
 
   try {
     const db = getDatabase()
@@ -114,6 +117,8 @@ export async function DELETE(
 ) {
   const auth = requireRole(request, 'admin')
   if ('error' in auth) return NextResponse.json({ error: auth.error }, { status: auth.status })
+  const keyDenied = denyKeys(auth.user)
+  if (keyDenied) return keyDenied
 
   try {
     const db = getDatabase()

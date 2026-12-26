@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
+import { denyKeys } from '@/lib/signed-in'
 import { getDatabase, logAuditEvent } from '@/lib/db'
 import { config } from '@/lib/config'
 import { heavyLimiter } from '@/lib/rate-limit'
@@ -95,6 +96,9 @@ export async function POST(request: NextRequest) {
 
   const body = await request.json().catch(() => ({}))
   const dryRun = body.dry_run === true
+  // A dry run only counts. Deleting in bulk takes a signed-in person.
+  const keyDenied = dryRun ? null : denyKeys(auth.user)
+  if (keyDenied) return keyDenied
 
   const db = getDatabase()
   const workspaceId = auth.user.workspace_id ?? 1

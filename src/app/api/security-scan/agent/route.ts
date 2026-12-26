@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
+import { denyKeys } from '@/lib/signed-in'
 import { logger } from '@/lib/logger'
 import { runSecurityScan, FIX_SAFETY, type CheckSeverity, type FixSafety, type Check } from '@/lib/security-scan'
 
@@ -38,6 +39,9 @@ export async function POST(request: NextRequest) {
   if (!action || !['scan', 'fix', 'scan-and-fix'].includes(action)) {
     return NextResponse.json({ error: 'action must be "scan", "fix", or "scan-and-fix"' }, { status: 400 })
   }
+  // Scanning is open to keys. Fixing changes the app's security settings.
+  const keyDenied = action !== 'scan' ? denyKeys(auth.user) : null
+  if (keyDenied) return keyDenied
 
   try {
     // Always scan first

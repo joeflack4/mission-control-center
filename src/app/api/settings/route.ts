@@ -58,8 +58,16 @@ const settingDefinitions: Record<string, { category: string; description: string
   'onboarding.checklist_dismissed': { category: 'onboarding', description: 'Whether the onboarding checklist has been dismissed', default: 'false' },
 }
 
-/** These decide who may sign in: the stored hash of the global API key is one of them. */
-const isSignInSetting = (key: string) => key.startsWith('security.')
+/** A value a key may not read: the stored API key, or anything named like a secret. */
+const isSecretSetting = (key: string) =>
+  /^security\.api_key|(token|secret|password|passwd|api_?key|key_hash)$/i.test(key)
+
+/**
+ * Changing these takes a signed-in person: who may sign in (security.*), secrets,
+ * the gateway address, and what gets deleted automatically.
+ */
+const needsSignIn = (key: string) =>
+  isSecretSetting(key) || /^(security\.|gateway\.|retention\.|general\.(auto_cleanup|backup_retention_count)$)/.test(key)
 
 /**
  * GET /api/settings - List all settings (grouped by category)
@@ -111,14 +119,17 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  // Keys (the API and agent keys) may read settings, but not the secret ones.
+  const visible = denyKeys(auth.user) ? settings.filter(s => !isSecretSetting(s.key)) : settings
+
   // Group by category
   const grouped: Record<string, typeof settings> = {}
-  for (const s of settings) {
+  for (const s of visible) {
     if (!grouped[s.category]) grouped[s.category] = []
     grouped[s.category].push(s)
   }
 
-  return NextResponse.json({ settings, grouped })
+  return NextResponse.json({ settings: visible, grouped })
 }
 
 /**
@@ -136,7 +147,7 @@ export async function PUT(request: NextRequest) {
   if ('error' in result) return result.error
   const body = result.data
 
-  const keyDenied = Object.keys(body.settings).some(isSignInSetting) ? denyKeys(auth.user) : null
+  const keyDenied = Object.keys(body.settings).some(needsSignIn) ? denyKeys(auth.user) : null
   if (keyDenied) return keyDenied
 
   const db = getDatabase()
@@ -201,7 +212,7 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: 'key parameter required' }, { status: 400 })
   }
   // String() because the database would also take a key wrapped in an array.
-  const keyDenied = isSignInSetting(String(key)) ? denyKeys(auth.user) : null
+  const keyDenied = needsSignIn(String(key)) ? denyKeys(auth.user) : null
   if (keyDenied) return keyDenied
 
   const db = getDatabase()

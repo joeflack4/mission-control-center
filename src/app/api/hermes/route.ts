@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { requireRole } from '@/lib/auth'
+import { denyKeys } from '@/lib/signed-in'
 import { config } from '@/lib/config'
 import { isHermesInstalled, isHermesGatewayRunning, scanHermesSessions } from '@/lib/hermes-sessions'
 import { getHermesTasks } from '@/lib/hermes-tasks'
@@ -85,6 +86,9 @@ export async function POST(request: NextRequest) {
   const result = await validateBody(request, hermesMutationSchema)
   if ('error' in result) return result.error
   const body = result.data
+  // The identity text is agent work. The rest installs a hook, stores a secret or runs hermes.
+  const keyDenied = body.action !== 'set-soul' ? denyKeys(auth.user) : null
+  if (keyDenied) return keyDenied
   const ipAddress = extractClientIp(request)
   const audit = (action: string, detail?: Record<string, unknown>) => logAuditEvent({
     action: `hermes.${action}`,

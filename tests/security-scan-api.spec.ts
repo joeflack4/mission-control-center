@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { API_KEY_HEADER } from './helpers'
+import { API_KEY_HEADER, adminHeaders } from './helpers'
 
 test.describe('Security Scan API', () => {
   // ── Auth ─────────────────────────────────────
@@ -135,7 +135,7 @@ test.describe('Security Scan Agent Endpoint', () => {
 
   test('POST with dryRun=true reports without applying', async ({ request }) => {
     const res = await request.post('/api/security-scan/agent', {
-      headers: { ...API_KEY_HEADER, 'Content-Type': 'application/json' },
+      headers: { ...(await adminHeaders()), 'Content-Type': 'application/json' },
       data: { action: 'scan-and-fix', dryRun: true },
     })
     expect(res.status()).toBe(200)
@@ -155,7 +155,7 @@ test.describe('Security Scan Agent Endpoint', () => {
 
   test('POST with invalid action returns 400', async ({ request }) => {
     const res = await request.post('/api/security-scan/agent', {
-      headers: { ...API_KEY_HEADER, 'Content-Type': 'application/json' },
+      headers: { ...(await adminHeaders()), 'Content-Type': 'application/json' },
       data: { action: 'invalid' },
     })
     expect(res.status()).toBe(400)
@@ -163,7 +163,7 @@ test.describe('Security Scan Agent Endpoint', () => {
 
   test('POST with action=scan-and-fix returns fix results', async ({ request }) => {
     const res = await request.post('/api/security-scan/agent', {
-      headers: { ...API_KEY_HEADER, 'Content-Type': 'application/json' },
+      headers: { ...(await adminHeaders()), 'Content-Type': 'application/json' },
       data: { action: 'scan-and-fix', fixScope: 'safe' },
     })
     expect(res.status()).toBe(200)
@@ -181,7 +181,7 @@ test.describe('Security Scan Agent Endpoint', () => {
 
   test('POST /api/security-scan/fix reports remaining manual issues explicitly', async ({ request }) => {
     const res = await request.post('/api/security-scan/fix', {
-      headers: { ...API_KEY_HEADER, 'Content-Type': 'application/json' },
+      headers: { ...(await adminHeaders()), 'Content-Type': 'application/json' },
       data: {},
     })
     expect(res.status()).toBe(200)
@@ -198,14 +198,14 @@ test.describe('Security Scan Agent Endpoint', () => {
 
   test('POST /api/security-scan/fix preserves E2E rate-limit bypass for later tests', async ({ request }) => {
     const fixRes = await request.post('/api/security-scan/fix', {
-      headers: { ...API_KEY_HEADER, 'Content-Type': 'application/json' },
+      headers: { ...(await adminHeaders()), 'Content-Type': 'application/json' },
       data: {},
     })
     expect(fixRes.status()).toBe(200)
 
     for (let i = 0; i < 12; i++) {
       const res = await request.post('/api/skills/registry', {
-        headers: { ...API_KEY_HEADER, 'Content-Type': 'application/json' },
+        headers: { ...(await adminHeaders()), 'Content-Type': 'application/json' },
         data: { source: 'clawhub', slug: 'a'.repeat(201), targetRoot: 'user-agents' },
       })
       expect(res.status()).toBe(400)

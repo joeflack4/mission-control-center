@@ -50,8 +50,7 @@ curl -H "x-api-key: $API_KEY" http://localhost:3000/api/releases/check
 ### Trigger Update
 
 ```bash
-# Apply available update (bare-metal only; Docker returns instructions)
-curl -X POST -H "x-api-key: $API_KEY" http://localhost:3000/api/releases/update
+# Applying an update takes a signed-in admin (the dashboard). An API key cannot do it.
 ```
 
 ### Database Backup
@@ -100,5 +99,5 @@ fi
 1. Check for updates: `GET /api/releases/check`
 2. Create backup: `POST /api/backup`
 3. Run diagnostics: `GET /api/diagnostics` (verify no active tasks)
-4. Apply update: `POST /api/releases/update` (or `docker pull` + recreate for Docker)
+4. Apply update: in the dashboard, signed in as an admin (or `docker pull` + recreate for Docker)
 5. Verify health: `GET /api/status?action=health`

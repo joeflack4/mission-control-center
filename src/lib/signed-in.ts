@@ -1,6 +1,7 @@
 /**
- * What gives lasting access, or changes who may sign in, takes a signed-in person, so that
- * a program holding a key can't give itself access that stays.
+ * Some things take a signed-in person: giving access that stays, changing who may sign in,
+ * reading or changing secrets, changing the app's setup, installing software, opening a
+ * terminal, and deleting data in bulk. Agent work stays open to keys.
  */
 
 import { NextResponse } from 'next/server'

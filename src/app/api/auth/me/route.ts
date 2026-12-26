@@ -5,6 +5,7 @@ import { verifyPassword } from '@/lib/password'
 import { getMcSessionCookieName, getMcSessionCookieOptions, isRequestSecure } from '@/lib/session-cookie'
 import { passwordChangeLimiter } from '@/lib/rate-limit'
 import { logger } from '@/lib/logger'
+import { denyKeys } from '@/lib/signed-in'
 
 export async function GET(request: Request) {
   const auth = requireRole(request, 'viewer')
@@ -41,10 +42,8 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: 'Not authenticated' }, { status: 401 })
   }
 
-  // API key users (id=0) cannot change passwords
-  if (user.id === 0) {
-    return NextResponse.json({ error: 'API key users cannot change passwords' }, { status: 403 })
-  }
+  const keyDenied = denyKeys(user)
+  if (keyDenied) return keyDenied
 
   try {
     const { current_password, new_password, display_name } = await request.json()
