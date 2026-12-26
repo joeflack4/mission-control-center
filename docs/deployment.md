@@ -87,6 +87,12 @@ listen on another interface (for example when a TLS reverse proxy runs on a
 different host), set `MC_BIND=0.0.0.0` in `.env` and also set
 `MC_ALLOWED_HOSTS` to the public hostname.
 
+In production, the `Host` header and every forwarded host must be `localhost`,
+`127.0.0.1`, `::1`, the computer's host name, or listed in `MC_ALLOWED_HOSTS`.
+When you upgrade, list every other name or IP address that browsers, agents and
+health probes use (for example a LAN IP, a Tailscale name, the public name of a
+reverse proxy or `host.docker.internal`).
+
 Or build and run manually:
 
 ```bash

@@ -218,3 +218,119 @@ describe('proxy host matching', () => {
     expect(response.status).not.toBe(403)
   })
 })
+
+describe('proxy address check', () => {
+  const env = process.env as Record<string, string | undefined>
+
+  /** The status for a request, with the server listening on localhost:3000 as it does by default. */
+  async function statusFor(
+    headers: Record<string, string>,
+    { allowed, method = 'GET', production = true }: { allowed?: string; method?: string; production?: boolean } = {},
+  ) {
+    vi.resetModules()
+    vi.doMock('node:os', () => ({
+      default: { hostname: () => 'My-Mac.local' },
+      hostname: () => 'My-Mac.local',
+    }))
+    const { proxy } = await import('./proxy')
+    env.NODE_ENV = production ? 'production' : 'test'
+    if (allowed === undefined) delete env.MC_ALLOWED_HOSTS
+    else env.MC_ALLOWED_HOSTS = allowed
+    delete env.MC_ALLOW_ANY_HOST
+    return proxy({
+      headers: new Headers(headers),
+      nextUrl: { host: 'localhost:3000', hostname: 'localhost', pathname: '/login', clone: () => ({ pathname: '/login' }) },
+      method,
+      cookies: { get: () => undefined },
+    } as any).status
+  }
+
+  it.each([
+    'localhost:3100',
+    '127.0.0.1:3100',
+    '[::1]:3100',
+    '[::1]',
+    'LOCALHOST:3100',
+    'localhost.:3100',
+    'my-mac.local:3100',
+    'My-Mac.local.',
+  ])('accepts Host %s', async (host) => {
+    expect(await statusFor({ host })).toBe(200)
+  })
+
+  it.each([
+    'evil.example.com',
+    'evil.example.com:3000',
+    '[2001:db8::1]:3000',
+    'localhost.evil.example.com',
+    'localhost:3000, evil.example.com',
+    'localhost@evil.example.com',
+    '[localhost]:3000',
+    'localhost:abc',
+    '',
+  ])('refuses Host "%s", though the server listens on localhost', async (host) => {
+    expect(await statusFor({ host })).toBe(403)
+  })
+
+  it('refuses a request with no Host', async () => {
+    expect(await statusFor({})).toBe(403)
+    expect(await statusFor({ 'x-forwarded-host': 'localhost' })).toBe(403)
+  })
+
+  it.each([
+    ['x-forwarded-host', 'localhost'],
+    ['x-forwarded-host', '127.0.0.1:3000'],
+    ['x-original-host', 'localhost'],
+    ['forwarded', 'for=1.2.3.4;host=localhost'],
+  ])('refuses a made-up Host with an allowed %s: %s', async (name, value) => {
+    expect(await statusFor({ host: 'evil.example.com', [name]: value })).toBe(403)
+  })
+
+  it('does not take x-forwarded-server as the address', async () => {
+    expect(await statusFor({ host: 'evil.example.com', 'x-forwarded-server': 'localhost' })).toBe(403)
+    // Some proxies put their own name there.
+    expect(await statusFor({ host: 'localhost', 'x-forwarded-server': 'traefik-1234' })).toBe(200)
+  })
+
+  it.each([
+    ['x-forwarded-host', 'evil.example.com'],
+    ['x-forwarded-host', 'localhost, evil.example.com'],
+    ['x-original-host', 'evil.example.com'],
+    ['forwarded', 'host=localhost, host=evil.example.com'],
+    ['forwarded', 'host="[2001:db8::1]:443"'],
+    ['x-forwarded-host', 'not a host'],
+  ])('refuses an allowed Host when %s is %s', async (name, value) => {
+    expect(await statusFor({ host: 'localhost:3000', [name]: value })).toBe(403)
+  })
+
+  it('accepts a reverse proxy when its names are in MC_ALLOWED_HOSTS', async () => {
+    const allowed = 'mc.example.com, *.ts.net, 100.*'
+    expect(await statusFor({ host: 'mc.example.com', 'x-forwarded-host': 'mc.example.com' }, { allowed })).toBe(200)
+    // A proxy that puts its own target in Host.
+    expect(await statusFor({ host: '127.0.0.1:3000', 'x-forwarded-host': 'mc.example.com' }, { allowed })).toBe(200)
+    expect(await statusFor({ host: 'MC.Example.com:8443', forwarded: 'host="mc.example.com:8443"' }, { allowed })).toBe(200)
+    expect(await statusFor({ host: 'mac.tail1234.ts.net' }, { allowed })).toBe(200)
+    expect(await statusFor({ host: '100.64.0.1:3000' }, { allowed })).toBe(200)
+    expect(await statusFor({ host: 'other.example.com' }, { allowed })).toBe(403)
+  })
+
+  it('stays open outside production unless MC_ALLOWED_HOSTS is set, and with MC_ALLOW_ANY_HOST', async () => {
+    expect(await statusFor({ host: 'evil.example.com' }, { production: false })).toBe(200)
+    expect(await statusFor({ host: 'evil.example.com' }, { production: false, allowed: 'mc.example.com' })).toBe(403)
+  })
+
+  const post = { method: 'POST' }
+
+  it('compares Origin with the address asked for, not the one listened on', async () => {
+    const options = { ...post, allowed: 'mc.example.com' }
+    expect(await statusFor({ host: 'mc.example.com', origin: 'http://localhost:8080' }, options)).toBe(403)
+    expect(await statusFor({ host: 'mc.example.com', origin: 'https://mc.example.com' }, options)).toBe(200)
+    expect(await statusFor({ host: 'mc.example.com', origin: 'https://evil.example.com' }, options)).toBe(403)
+  })
+
+  it('accepts Origin behind a proxy that rewrites Host, and for IPv6', async () => {
+    const options = { ...post, allowed: 'mc.example.com' }
+    expect(await statusFor({ host: '127.0.0.1:3000', 'x-forwarded-host': 'mc.example.com', origin: 'https://mc.example.com' }, options)).toBe(200)
+    expect(await statusFor({ host: '[::1]:3100', origin: 'http://[::1]:3100' }, post)).toBe(200)
+  })
+})
