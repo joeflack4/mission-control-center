@@ -220,4 +220,4 @@ show the list from the day of the backup until the next refresh and sync.
 - **A flood of requests** can make the app slow, and adds some cost for requests and traffic. One instance is the most that
   runs. Set a [budget alert](https://console.cloud.google.com/billing/budgets): it warns but doesn't stop spending.
 - **A stranger can't wake the database** without a real computer key, except at most once each time the app starts.
-- **Whoever can merge to `main` can deploy,** changes merged from the original project included.
+- **Whoever can start a workflow can deploy** what is on `main`, changes merged from the original project included. Merging alone doesn't deploy.

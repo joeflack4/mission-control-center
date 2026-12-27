@@ -104,6 +104,10 @@ OpenAPI spec: `openapi.json`. Interactive docs at `/docs` when running.
 - **AUTH_PASS with `#`**: Quote it (`AUTH_PASS="my#pass"`) or use `AUTH_PASS_B64` (base64-encoded)
 - **Gateway optional**: Set `NEXT_PUBLIC_GATEWAY_OPTIONAL=true` for standalone deployments without gateway connectivity
 
+## Deploys
+
+- **Ask Joe before every deploy, and wait for his yes** (Joe, 2026-12-26: "ask me to deploy now instead of autodeploy"). Merging to `main` doesn't deploy. Say what has changed since the last deploy, then on his yes run `gh workflow run web.yml` for the hosted web app, watch it, and check the live site. The same goes for updating the copy of Mission Control that runs on his computers, and for any other app that belongs to it.
+
 ## Tickets
 
 - When you start work on a GitHub issue, set its project board Status to "In Progress".
