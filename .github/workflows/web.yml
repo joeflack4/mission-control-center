@@ -1,5 +1,6 @@
-# Tests web/ when it, or a file it shares with the main app, changes. On main it then
-# deploys, only when the repository variable WEB_DEPLOY is 'true' (see web/README.md).
+# Tests web/ when it, or a file it shares with the main app, changes. It deploys only
+# when started by hand on main, after Joe says yes (AGENTS.md): gh workflow run web.yml. The repository variable
+# WEB_DEPLOY must also be 'true' (see web/README.md).
 name: Web app
 
 on:
@@ -102,7 +103,7 @@ jobs:
 
   deploy:
     needs: test
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.WEB_DEPLOY == 'true'
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && vars.WEB_DEPLOY == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
