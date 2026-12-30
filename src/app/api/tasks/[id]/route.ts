@@ -174,6 +174,11 @@ export async function PUT(
       if (refusal) return NextResponse.json(refusal, { status: 409 })
       currentTask = db.prepare('SELECT * FROM tasks WHERE id = ? AND workspace_id = ?').get(taskId, workspaceId) as Task
       if (!currentTask) return NextResponse.json({ error: 'Task not found' }, { status: 404 })
+      // It may have changed hands during the wait.
+      const deny = requireAgentTaskAccess(auth.user, currentTask.assigned_to ?? null)
+        ?? denyDispatchMetadataChange(auth.user, metadata, currentTask.metadata)
+        ?? denyDispatchTaskReassignment(auth.user, assigned_to, currentTask)
+      if (deny) return deny
     }
 
     const now = Math.floor(Date.now() / 1000);

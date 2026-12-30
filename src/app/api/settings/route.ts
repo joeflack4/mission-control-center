@@ -228,7 +228,7 @@ export async function DELETE(request: NextRequest) {
   // String() because the database would also take a key wrapped in an array.
   const keyDenied = needsSignIn(String(key)) ? denyKeys(auth.user) : null
   if (keyDenied) return keyDenied
-  if (isCredentialSetting(key)) {
+  if (isCredentialSetting(String(key))) {
     return NextResponse.json({ error: `${key} is managed by /api/tokens/rotate` }, { status: 403 })
   }
 

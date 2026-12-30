@@ -100,6 +100,14 @@ describe('secret settings', () => {
     }
   })
 
+  it('do not let the API key hash be deleted, also not inside an array', async () => {
+    const { DELETE } = await import('@/app/api/settings/route')
+    h.user = person
+    for (const name of ['security.api_key_hash', ['security.api_key_hash']]) {
+      expect((await DELETE(request('settings', 'DELETE', { key: name }))).status).toBe(403)
+    }
+  })
+
   it('leave no value in the audit log', async () => {
     h.user = person
     const { DELETE } = await import('@/app/api/settings/route')
