@@ -6,6 +6,7 @@ import { canonicalSkill } from '@/lib/claude-skills'
 import { logAuditEvent } from '@/lib/db'
 import { logger } from '@/lib/logger'
 import { mutationLimiter } from '@/lib/rate-limit'
+import { denyConfinedAgent } from '@/lib/enforcement/workspace-scope'
 import { denyUnscopedResourceForStrictWorkspace } from '@/lib/workspace-isolation'
 
 /**
@@ -15,6 +16,8 @@ import { denyUnscopedResourceForStrictWorkspace } from '@/lib/workspace-isolatio
 export async function GET(request: NextRequest) {
   const auth = requireRole(request, 'viewer')
   if ('error' in auth) return NextResponse.json({ error: auth.error }, { status: auth.status })
+  const agentDenied = denyConfinedAgent(auth.user, 'access host sessions')
+  if (agentDenied) return agentDenied
   const isolationDenied = denyUnscopedResourceForStrictWorkspace(auth.user, 'local_sessions', new URL(request.url).pathname)
   if (isolationDenied) return isolationDenied
 
@@ -51,6 +54,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const auth = requireRole(request, 'operator')
   if ('error' in auth) return NextResponse.json({ error: auth.error }, { status: auth.status })
+  const agentDenied = denyConfinedAgent(auth.user, 'access host sessions')
+  if (agentDenied) return agentDenied
   const isolationDenied = denyUnscopedResourceForStrictWorkspace(auth.user, 'local_sessions', new URL(request.url).pathname)
   if (isolationDenied) return isolationDenied
   // An agent must not be able to move its own cost to another name.

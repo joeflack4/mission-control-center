@@ -137,9 +137,15 @@ describe.each([
 describe('a signed-in admin', () => {
   it('may make each change', async () => {
     for (const change of ['create a user', 'change a user', 'delete a user', 'approve an access request', 'make an agent key',
-      'set the global key hash', 'reset the global key hash', 'rotate the global key'] as const) {
+      'rotate the global key'] as const) {
       const response = await changes(admin)[change]()
       expect([200, 201], change).toContain(response.status)
+    }
+  })
+
+  it('leaves the global key hash to rotation', async () => {
+    for (const change of ['set the global key hash', 'reset the global key hash'] as const) {
+      expect((await changes(admin)[change]()).status, change).toBe(403)
     }
   })
 

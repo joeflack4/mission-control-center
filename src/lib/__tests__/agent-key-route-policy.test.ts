@@ -34,6 +34,13 @@ const OWN_CHECK = 'compares agent_name in the handler'
 const CATALOG = 'static or host-level catalog; no per-agent data'
 const SHARED_MEMORY = 'workspace memory is shared by its agents'
 const SHARED_WORK = 'workspace configuration or totals shared by its agents'
+// This fork's own routes.
+const APPROVALS_HELPER = 'agent keys are refused in requireSync (src/lib/sync/access.ts)'
+const PROJECTS_HELPER = 'agent keys are refused in answer (src/lib/project-needs/access.ts)'
+const GROUPS_HELPER = 'agent keys are refused in the route\'s access helper'
+const COMPUTER_KEY = 'takes a computer key and nothing else'
+const CHECKS_OWN_TASK = 'findTask limits an agent to its own task'
+const CHECKS_NO_AGENTS = 'denyAgents refuses every agent'
 
 const UNGUARDED: Record<string, string> = {
   'GET adapters': CATALOG,
@@ -98,6 +105,34 @@ const UNGUARDED: Record<string, string> = {
   'GET workload': SHARED_WORK,
   'GET workspaces': SHARED_WORK,
   'GET workspaces/[id]': SHARED_WORK,
+  'GET approvals': APPROVALS_HELPER,
+  'POST approvals': APPROVALS_HELPER,
+  'POST approvals/test': APPROVALS_HELPER,
+  'GET off-switch/hook': APPROVALS_HELPER,
+  'POST off-switch/hook': APPROVALS_HELPER,
+  'GET off-switch': APPROVALS_HELPER,
+  'POST off-switch': APPROVALS_HELPER,
+  'GET phone-notifications': APPROVALS_HELPER,
+  'PUT phone-notifications': APPROVALS_HELPER,
+  'GET phone-notifications/usage': APPROVALS_HELPER,
+  'GET sync/computers': APPROVALS_HELPER,
+  'POST sync/computers': APPROVALS_HELPER,
+  'GET sync/preview': APPROVALS_HELPER,
+  'POST sync/run': APPROVALS_HELPER,
+  'GET sync/settings': APPROVALS_HELPER,
+  'PUT sync/settings': APPROVALS_HELPER,
+  'GET claude/projects/needs/[id]': PROJECTS_HELPER,
+  'GET claude/projects/new': PROJECTS_HELPER,
+  'PUT claude/projects/order': PROJECTS_HELPER,
+  'GET claude/projects': PROJECTS_HELPER,
+  'POST claude/projects': PROJECTS_HELPER,
+  'GET claude/projects/work/[id]': PROJECTS_HELPER,
+  'GET claude/groups': GROUPS_HELPER,
+  'POST claude/groups': GROUPS_HELPER,
+  'POST sync/updates': COMPUTER_KEY,
+  'GET tasks/[id]/checks': CHECKS_OWN_TASK,
+  'POST tasks/[id]/checks': CHECKS_NO_AGENTS,
+  'DELETE tasks/[id]/checks': CHECKS_NO_AGENTS,
 }
 
 const HANDLER = /export (?:async )?(?:function|const) (GET|POST|PUT|PATCH|DELETE)\b/g

@@ -40,6 +40,8 @@ function setUp() {
     CREATE TABLE audit_log (id INTEGER PRIMARY KEY, action TEXT, actor TEXT, actor_id INTEGER, target_type TEXT,
       target_id INTEGER, detail TEXT, ip_address TEXT, user_agent TEXT, workspace_id INTEGER DEFAULT 1,
       created_at INTEGER DEFAULT (unixepoch()));
+    CREATE TABLE workspaces (id INTEGER PRIMARY KEY, tenant_id INTEGER, isolation TEXT);
+    INSERT INTO workspaces VALUES (1, 1, 'shared');
   `)
 }
 
@@ -84,11 +86,18 @@ describe('secret settings', () => {
     expect(READABLE.filter(name => text.includes(`value-of-${name}`))).toEqual(READABLE)
   })
 
-  it.each(PERSON_ONLY)('%s is changed by a signed-in person only', async (name) => {
+  it.each(PERSON_ONLY.filter(name => name !== 'security.api_key_hash'))('%s is changed by a signed-in person only', async (name) => {
     h.user = key
     expect((await change({ [name]: 'x' })).status).toBe(403)
     h.user = person
     expect((await change({ [name]: 'x' })).status).toBe(200)
+  })
+
+  it('leave the API key hash to key rotation', async () => {
+    for (const user of [key, person]) {
+      h.user = user
+      expect((await change({ 'security.api_key_hash': 'x' })).status).toBe(403)
+    }
   })
 
   it('leave no value in the audit log', async () => {

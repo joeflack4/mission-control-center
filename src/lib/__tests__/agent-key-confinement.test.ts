@@ -38,7 +38,7 @@ vi.mock('@/lib/logger', () => {
 })
 
 import { getDatabase } from '@/lib/db'
-import { hashApiKey } from '@/lib/auth'
+import { createSession, createUser, hashApiKey } from '@/lib/auth'
 import { eventBus } from '@/lib/event-bus'
 
 type Key = 'alice' | 'viewer' | 'admin' | 'global'
@@ -70,6 +70,13 @@ async function call(
   })
   const response: Response = await mod[method](request, { params: Promise.resolve(params) })
   return response
+}
+
+/** Headers of a signed-in admin, in place of an API key. */
+function signedIn(): Record<string, string> {
+  const id = (getDatabase().prepare("SELECT id FROM users WHERE username = 'person'").get() as { id: number } | undefined)?.id
+    ?? createUser('person', 'test-password-123', 'Person', 'admin').id
+  return { 'x-api-key': '', cookie: `mc-session=${createSession(id).token}` }
 }
 
 async function json(response: Response) {
@@ -196,6 +203,11 @@ describe('operator functions refuse agent keys', () => {
     ['GET', 'system-monitor'], ['GET', 'logs'], ['POST', 'logs'], ['GET', 'claude-tasks'],
     ['GET', 'hermes/memory'], ['GET', 'hermes/tasks'],
     ['GET', 'gateways'], ['POST', 'gateways/health'], ['GET', 'gateways/health/history'], ['GET', 'gateways/discover'],
+    // This fork's own routes over the host's sessions, records and settings.
+    ['GET', 'approvals'], ['GET', 'off-switch'], ['GET', 'phone-notifications'], ['GET', 'phone-notifications/usage'],
+    ['GET', 'claude/claims'], ['POST', 'claude/claims'], ['GET', 'claude/groups'], ['POST', 'claude/groups'],
+    ['GET', 'claude/hierarchy'], ['GET', 'claude/usage'], ['GET', 'claude/skill-names'], ['POST', 'claude/skill-names'],
+    ['GET', 'claude/projects'], ['POST', 'claude/projects'], ['GET', 'claude/projects/new'], ['PUT', 'claude/projects/order'],
   ]
   it.each(cases)('%s %s', async (method, route) => {
     const response = await call('alice', method, route, {
@@ -497,7 +509,10 @@ describe('sessions, adapters and host details', () => {
     const id = Number(db.prepare("INSERT INTO gateways (name, host, port, token, is_primary) VALUES ('g', '127.0.0.1', 1, 'gw-secret', 0)").run().lastInsertRowid)
     const connect = async (key: Key) => (await call(key, 'POST', 'gateways/connect', { body: { id } })).text()
     expect(await connect('alice')).not.toContain('gw-secret')
-    expect(await connect('global')).toContain('gw-secret')
+    // Stricter here than upstream: no key gets the token, only a signed-in person.
+    expect(await connect('global')).not.toContain('gw-secret')
+    const person = await call('global', 'POST', 'gateways/connect', { body: { id }, headers: signedIn() })
+    expect(await person.text()).toContain('gw-secret')
 
     command.runCommand.mockImplementation(async (...args: unknown[]) => ({
       stdout: args[0] === 'ps' ? '77 openclaw openclaw --token cli-secret\n' : '', stderr: '', code: 0,
@@ -536,7 +551,13 @@ describe('key material and strict workspaces', () => {
       }
       const lift = await call('global', 'PUT', 'workspaces/[id]', { params: { id: '1' }, body: { name: 'Default', isolation: 'shared' } })
       expect(lift.status).toBe(403)
-      const rename = await call('global', 'PUT', 'workspaces/[id]', { params: { id: '1' }, body: { name: 'Renamed' } })
+      // Stricter here than upstream: changing a workspace takes a signed-in person, not a key.
+      const byKey = await call('global', 'PUT', 'workspaces/[id]', { params: { id: '1' }, body: { name: 'Renamed' } })
+      expect(byKey.status).toBe(403)
+      const headers = signedIn()
+      const liftByPerson = await call('global', 'PUT', 'workspaces/[id]', { params: { id: '1' }, body: { name: 'Default', isolation: 'shared' }, headers })
+      expect(liftByPerson.status).toBe(403)
+      const rename = await call('global', 'PUT', 'workspaces/[id]', { params: { id: '1' }, body: { name: 'Renamed' }, headers })
       expect(rename.status).toBe(200)
       expect(db.prepare('SELECT name, isolation FROM workspaces WHERE id = 1').get()).toEqual({ name: 'Renamed', isolation: 'strict' })
     } finally {

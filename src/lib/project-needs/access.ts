@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
 import { logger } from '@/lib/logger'
 import { mutationLimiter } from '@/lib/rate-limit'
+import { denyConfinedAgent } from '@/lib/enforcement/workspace-scope'
 import { denyUnscopedResourceForStrictWorkspace } from '@/lib/workspace-isolation'
 
 /** Check who asks, then answer. A change takes an operator and counts against the limit. */
@@ -9,6 +10,8 @@ export async function answer(request: NextRequest, work: () => NextResponse | Pr
   const change = request.method !== 'GET'
   const auth = requireRole(request, change ? 'operator' : 'viewer')
   if ('error' in auth) return NextResponse.json({ error: auth.error }, { status: auth.status })
+  const agentDenied = denyConfinedAgent(auth.user, 'read or change what the projects need')
+  if (agentDenied) return agentDenied
   const { pathname } = new URL(request.url)
   const isolationDenied = denyUnscopedResourceForStrictWorkspace(auth.user, 'local_sessions', pathname)
   if (isolationDenied) return isolationDenied
