@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
 import { denyKeys } from '@/lib/signed-in'
+import { denyUnscopedResourceForStrictWorkspace } from '@/lib/workspace-isolation'
 import { config } from '@/lib/config'
 import { logger } from '@/lib/logger'
 
@@ -49,6 +50,8 @@ async function gatewayProbe(
 export async function GET(request: Request) {
   const auth = requireRole(request, 'admin')
   if ('error' in auth) return NextResponse.json({ error: auth.error }, { status: auth.status })
+  const isolationDeny = denyUnscopedResourceForStrictWorkspace(auth.user, 'host_administration', new URL(request.url).pathname)
+  if (isolationDeny) return isolationDeny
 
   const { searchParams } = new URL(request.url)
   const action = searchParams.get('action') || 'status'
@@ -122,6 +125,8 @@ const ALLOWED_GATEWAY_PATHS = [
 export async function POST(request: Request) {
   const auth = requireRole(request, 'admin')
   if ('error' in auth) return NextResponse.json({ error: auth.error }, { status: auth.status })
+  const isolationDeny = denyUnscopedResourceForStrictWorkspace(auth.user, 'host_administration', new URL(request.url).pathname)
+  if (isolationDeny) return isolationDeny
   const keyDenied = denyKeys(auth.user)
   if (keyDenied) return keyDenied
 

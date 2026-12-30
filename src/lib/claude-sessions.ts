@@ -12,8 +12,8 @@
  * - Activity status (active if last message < 5 minutes ago)
  */
 
-import { createReadStream, readdirSync, statSync } from 'fs'
-import { readFile } from 'fs/promises'
+import { createReadStream, readdirSync, statSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { createInterface } from 'readline'
 import { basename, join } from 'path'
 import { config } from './config'
@@ -451,8 +451,21 @@ let lastSyncAt = 0
 let lastSyncResult: { ok: boolean; message: string } = { ok: true, message: 'Not yet scanned' }
 const SYNC_THROTTLE_MS = 30_000
 
+/** True once this process has completed (or failed) at least one Claude session sync. */
+export function hasClaudeSessionSnapshot(): boolean {
+  return lastSyncAt > 0
+}
+
 /** Scan and upsert sessions into the database (throttled to avoid repeated disk scans) */
-export async function syncClaudeSessions(force = false): Promise<{ ok: boolean; message: string }> {
+let syncInFlight: Promise<{ ok: boolean; message: string }> | null = null
+
+export function syncClaudeSessions(force = false): Promise<{ ok: boolean; message: string }> {
+  if (syncInFlight) return syncInFlight
+  syncInFlight = performClaudeSync(force).finally(() => { syncInFlight = null })
+  return syncInFlight
+}
+
+async function performClaudeSync(force: boolean): Promise<{ ok: boolean; message: string }> {
   const nowMs = Date.now()
   if (!force && lastSyncAt > 0 && (nowMs - lastSyncAt) < SYNC_THROTTLE_MS) {
     return lastSyncResult

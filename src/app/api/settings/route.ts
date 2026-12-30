@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
+import { denyUnscopedResourceForStrictWorkspace } from '@/lib/workspace-isolation'
 import { getDatabase, logAuditEvent } from '@/lib/db'
 import { config } from '@/lib/config'
 import { mutationLimiter } from '@/lib/rate-limit'
@@ -73,6 +74,8 @@ const needsSignIn = (key: string) =>
 export async function GET(request: NextRequest) {
   const auth = requireRole(request, 'admin')
   if ('error' in auth) return NextResponse.json({ error: auth.error }, { status: auth.status })
+  const isolationDeny = denyUnscopedResourceForStrictWorkspace(auth.user, 'host_administration', new URL(request.url).pathname)
+  if (isolationDeny) return isolationDeny
 
   const db = getDatabase()
   const rows = db.prepare('SELECT * FROM settings ORDER BY category, key').all() as SettingRow[]
@@ -104,7 +107,7 @@ export async function GET(request: NextRequest) {
 
   // Also include any custom settings not in definitions
   for (const row of rows) {
-    if (!settingDefinitions[row.key]) {
+    if (!settingDefinitions[row.key] && !isCredentialSetting(row.key)) {
       settings.push({
         key: row.key,
         value: row.value,
@@ -130,6 +133,11 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({ settings: visible, grouped })
 }
 
+/** API key material: written only by key rotation and never listed. */
+function isCredentialSetting(key: unknown): boolean {
+  return typeof key === 'string' && /^security\.api_key/i.test(key.trim())
+}
+
 /**
  * PUT /api/settings - Update one or more settings
  * Body: { settings: { key: value, ... } }
@@ -137,6 +145,8 @@ export async function GET(request: NextRequest) {
 export async function PUT(request: NextRequest) {
   const auth = requireRole(request, 'admin')
   if ('error' in auth) return NextResponse.json({ error: auth.error }, { status: auth.status })
+  const isolationDeny = denyUnscopedResourceForStrictWorkspace(auth.user, 'host_administration', new URL(request.url).pathname)
+  if (isolationDeny) return isolationDeny
 
   const rateCheck = mutationLimiter(request)
   if (rateCheck) return rateCheck
@@ -147,6 +157,10 @@ export async function PUT(request: NextRequest) {
 
   const keyDenied = Object.keys(body.settings).some(needsSignIn) ? denyKeys(auth.user) : null
   if (keyDenied) return keyDenied
+  const credentialKey = Object.keys(body.settings).find(isCredentialSetting)
+  if (credentialKey) {
+    return NextResponse.json({ error: `${credentialKey} is managed by /api/tokens/rotate` }, { status: 403 })
+  }
 
   const db = getDatabase()
   const upsert = db.prepare(`
@@ -198,6 +212,8 @@ export async function PUT(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   const auth = requireRole(request, 'admin')
   if ('error' in auth) return NextResponse.json({ error: auth.error }, { status: auth.status })
+  const isolationDeny = denyUnscopedResourceForStrictWorkspace(auth.user, 'host_administration', new URL(request.url).pathname)
+  if (isolationDeny) return isolationDeny
 
   const rateCheck = mutationLimiter(request)
   if (rateCheck) return rateCheck
@@ -212,6 +228,9 @@ export async function DELETE(request: NextRequest) {
   // String() because the database would also take a key wrapped in an array.
   const keyDenied = needsSignIn(String(key)) ? denyKeys(auth.user) : null
   if (keyDenied) return keyDenied
+  if (isCredentialSetting(key)) {
+    return NextResponse.json({ error: `${key} is managed by /api/tokens/rotate` }, { status: 403 })
+  }
 
   const db = getDatabase()
   const existing = db.prepare('SELECT value FROM settings WHERE key = ?').get(key) as { value: string } | undefined

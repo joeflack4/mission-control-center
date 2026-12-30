@@ -17,3 +17,8 @@ scripts/*
 !scripts/hooks/
 scripts/hooks/*
 !scripts/hooks/off-switch.mjs
+coverage
+tests
+*.tsbuildinfo
+playwright-report
+test-results
