@@ -92,6 +92,8 @@ vi.mock('@/lib/openclaw-gateway', async (original) => ({
 vi.mock('@/lib/agent-runtimes', async (original) => ({
   ...await original<object>(),
   startInstall: h.effect('startInstall'),
+  // Detection loads child_process with require, which no mock reaches: it would run the real programs.
+  detectRuntime: vi.fn(() => ({})),
 }))
 vi.mock('@/lib/skill-registry', async (original) => ({
   ...await original<object>(),
