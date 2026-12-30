@@ -17,7 +17,7 @@ const PATH_SEGMENT = '[\\w@~+.-]+'
 const FULL_PATH_RE = new RegExp(`^(?:${PATH_SEGMENT}/)+${PATH_SEGMENT}\\.[A-Za-z0-9]{1,16}$`)
 // Lookbehind blocks matches glued to URLs (after `:` or `/`) or larger tokens.
 const FIND_PATH_RE = new RegExp(
-  `(?<![\\w/:@~+.-])((?:${PATH_SEGMENT}/)+${PATH_SEGMENT}\\.[A-Za-z0-9]{1,16})(?![\\w@~+./-])`,
+  `(?<![\\w/:@~+.-])((?:${PATH_SEGMENT}/)+${PATH_SEGMENT}\\.[A-Za-z0-9]{1,16})(?![\\w@~+/-]|\\.[\\w/])`,
   'g',
 )
 

@@ -24,6 +24,16 @@ describe('MarkdownRenderer linkifyFilePaths', () => {
     expect(link).toHaveAttribute('href', '/memory?path=agents%2Fscripts%2Fagent-runner.py')
   })
 
+  it('links a path that ends a sentence, without the full stop', () => {
+    render(<MarkdownRenderer linkifyFilePaths content="I wrote docs/plans/x.md. Then docs/plans/y.md." />)
+    expect(screen.getAllByRole('link').map((l) => l.textContent)).toEqual(['docs/plans/x.md', 'docs/plans/y.md'])
+  })
+
+  it('shows a memory link that cannot be decoded as an ordinary link', () => {
+    render(<MarkdownRenderer linkifyFilePaths content="see [x](/memory?path=%zz)" />)
+    expect(screen.getByRole('link', { name: 'x' })).toBeInTheDocument()
+  })
+
   it('leaves autolinked URLs alone', () => {
     render(<MarkdownRenderer linkifyFilePaths content="Open http://localhost:3100/tasks?taskId=18 please" />)
     const link = screen.getByRole('link')
