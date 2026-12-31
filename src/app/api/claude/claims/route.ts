@@ -3,6 +3,7 @@ import { requireRole } from '@/lib/auth'
 import { checkOpenClaims, listClaims, setClaimDismissed, syncClaims } from '@/lib/claims'
 import { logger } from '@/lib/logger'
 import { mutationLimiter } from '@/lib/rate-limit'
+import { denyConfinedAgent } from '@/lib/enforcement/workspace-scope'
 import { denyUnscopedResourceForStrictWorkspace } from '@/lib/workspace-isolation'
 
 const PERIODS = ['1', '7', '30', '0']
@@ -17,6 +18,8 @@ const PERIODS = ['1', '7', '30', '0']
 export async function GET(request: NextRequest) {
   const auth = requireRole(request, 'viewer')
   if ('error' in auth) return NextResponse.json({ error: auth.error }, { status: auth.status })
+  const agentDenied = denyConfinedAgent(auth.user, 'access host sessions')
+  if (agentDenied) return agentDenied
   const pathname = new URL(request.url).pathname
   const isolationDenied = denyUnscopedResourceForStrictWorkspace(auth.user, 'local_sessions', pathname)
   if (isolationDenied) return isolationDenied
@@ -58,6 +61,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const auth = requireRole(request, 'operator')
   if ('error' in auth) return NextResponse.json({ error: auth.error }, { status: auth.status })
+  const agentDenied = denyConfinedAgent(auth.user, 'access host sessions')
+  if (agentDenied) return agentDenied
   const isolationDenied = denyUnscopedResourceForStrictWorkspace(auth.user, 'local_sessions', new URL(request.url).pathname)
   if (isolationDenied) return isolationDenied
   // An agent must not be able to mark its own claims as "not a claim".

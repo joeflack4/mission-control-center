@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireRole, ROLE_LEVELS } from '@/lib/auth'
 import { denyKeys } from '@/lib/signed-in'
 import { getDatabase } from '@/lib/db'
+import { isConfinedAgent } from '@/lib/enforcement/workspace-scope'
 import { buildGatewayWebSocketUrl } from '@/lib/gateway-url'
 import { getDetectedGatewayToken } from '@/lib/gateway-runtime'
 import { denyUnscopedResourceForStrictWorkspace } from '@/lib/workspace-isolation'
@@ -187,7 +188,8 @@ export async function POST(request: NextRequest) {
   // callers still get connection metadata (ws_url) so existing flows
   // that merely need to know a gateway exists keep working, but the
   // actual bearer credential is no longer exposed to the lowest trust tier.
-  const canSeeToken = ROLE_LEVELS[auth.user.role] >= ROLE_LEVELS['operator']
+  // The token is shared by the whole gateway, so agent keys never receive it.
+  const canSeeToken = ROLE_LEVELS[auth.user.role] >= ROLE_LEVELS['operator'] && !isConfinedAgent(auth.user)
 
   return NextResponse.json({
     id: gateway.id,

@@ -6,6 +6,7 @@ import {
   RUN_MODES, summarizeClaudeUsage, topSkills, USAGE_PERIODS, type RunMode, type UsagePeriod,
 } from '@/lib/claude-usage-report'
 import { logger } from '@/lib/logger'
+import { denyConfinedAgent } from '@/lib/enforcement/workspace-scope'
 import { denyUnscopedResourceForStrictWorkspace } from '@/lib/workspace-isolation'
 
 /**
@@ -18,6 +19,8 @@ import { denyUnscopedResourceForStrictWorkspace } from '@/lib/workspace-isolatio
 export async function GET(request: NextRequest) {
   const auth = requireRole(request, 'viewer')
   if ('error' in auth) return NextResponse.json({ error: auth.error }, { status: auth.status })
+  const agentDenied = denyConfinedAgent(auth.user, 'access host sessions')
+  if (agentDenied) return agentDenied
   const isolationDenied = denyUnscopedResourceForStrictWorkspace(auth.user, 'local_sessions', new URL(request.url).pathname)
   if (isolationDenied) return isolationDenied
 

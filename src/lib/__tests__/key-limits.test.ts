@@ -92,6 +92,8 @@ vi.mock('@/lib/openclaw-gateway', async (original) => ({
 vi.mock('@/lib/agent-runtimes', async (original) => ({
   ...await original<object>(),
   startInstall: h.effect('startInstall'),
+  // Detection loads child_process with require, which no mock reaches: it would run the real programs.
+  detectRuntime: vi.fn(() => ({})),
 }))
 vi.mock('@/lib/skill-registry', async (original) => ({
   ...await original<object>(),
@@ -314,8 +316,8 @@ describe('settings that are secrets', () => {
     expect(await keysSeen(key)).toEqual(['general.site_name', 'retention.token_usage_days'])
   })
 
-  it('are shown to a signed-in admin', async () => {
-    expect(await keysSeen(person)).toEqual(rows.map(r => r.key))
+  it('are shown to a signed-in admin, except the API key hash', async () => {
+    expect(await keysSeen(person)).toEqual(rows.map(r => r.key).filter(key => key !== 'security.api_key_hash'))
   })
 })
 

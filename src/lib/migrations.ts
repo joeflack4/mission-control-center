@@ -1765,6 +1765,25 @@ const migrations: Migration[] = [
         INSERT INTO agent_groups (name, position, starts_folded) VALUES ('Care about now', 1, 0), ('Not now', 2, 1);
       `)
     }
+  },
+  {
+    // Composite indexes for the workspace-scoped list/aggregate queries used by
+    // the dashboard, workload, diagnostics, notifications and runs views. Before
+    // this, those queries used the single-column workspace_id index and then
+    // filtered/sorted the whole workspace slice (USE TEMP B-TREE FOR ORDER BY).
+    id: '056_workspace_composite_indexes',
+    up: (db) => {
+      db.exec(`
+        CREATE INDEX IF NOT EXISTS idx_tasks_ws_status_updated ON tasks(workspace_id, status, updated_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_tasks_ws_assignee_status ON tasks(workspace_id, assigned_to, status);
+        CREATE INDEX IF NOT EXISTS idx_activities_ws_created ON activities(workspace_id, created_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_activities_ws_actor_created ON activities(workspace_id, actor, created_at);
+        CREATE INDEX IF NOT EXISTS idx_messages_ws_created ON messages(workspace_id, created_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_runs_ws_created ON runs(workspace_id, created_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_notifications_ws_recipient_created ON notifications(workspace_id, recipient, created_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_notifications_ws_unread ON notifications(workspace_id) WHERE read_at IS NULL;
+      `)
+    }
   }
 ]
 

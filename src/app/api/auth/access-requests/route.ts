@@ -1,6 +1,7 @@
 import { randomBytes } from 'crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { createUser, getUserFromRequest , requireRole } from '@/lib/auth'
+import { denyUnscopedResourceForStrictWorkspace } from '@/lib/workspace-isolation'
 import { getDatabase, logAuditEvent } from '@/lib/db'
 import { validateBody, accessRequestActionSchema } from '@/lib/validation'
 import { identitySecurityMutationLimiter } from '@/lib/rate-limit'
@@ -30,6 +31,8 @@ export async function GET(request: NextRequest) {
   if (!user || user.role !== 'admin') {
     return NextResponse.json({ error: 'Admin access required' }, { status: 403 })
   }
+  const isolationDeny = denyUnscopedResourceForStrictWorkspace(user, 'host_administration', new URL(request.url).pathname)
+  if (isolationDeny) return isolationDeny
 
   const db = getDatabase()
   db.exec(`
@@ -64,6 +67,8 @@ export async function POST(request: NextRequest) {
   if (!admin || admin.role !== 'admin') {
     return NextResponse.json({ error: 'Admin access required' }, { status: 403 })
   }
+  const isolationDeny = denyUnscopedResourceForStrictWorkspace(admin, 'host_administration', new URL(request.url).pathname)
+  if (isolationDeny) return isolationDeny
   const keyDenied = denyKeys(admin)
   if (keyDenied) return keyDenied
 

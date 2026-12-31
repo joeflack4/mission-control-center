@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
 import { denyKeys } from '@/lib/signed-in'
+import { denyUnscopedResourceForStrictWorkspace } from '@/lib/workspace-isolation'
 import { createTenantAndBootstrapJob, listTenants } from '@/lib/super-admin'
 
 /**
@@ -9,6 +10,8 @@ import { createTenantAndBootstrapJob, listTenants } from '@/lib/super-admin'
 export async function GET(request: NextRequest) {
   const auth = requireRole(request, 'admin')
   if ('error' in auth) return NextResponse.json({ error: auth.error }, { status: auth.status })
+  const isolationDeny = denyUnscopedResourceForStrictWorkspace(auth.user, 'host_administration', new URL(request.url).pathname)
+  if (isolationDeny) return isolationDeny
 
   return NextResponse.json({ tenants: listTenants() })
 }
@@ -19,6 +22,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   const auth = requireRole(request, 'admin')
   if ('error' in auth) return NextResponse.json({ error: auth.error }, { status: auth.status })
+  const isolationDeny = denyUnscopedResourceForStrictWorkspace(auth.user, 'host_administration', new URL(request.url).pathname)
+  if (isolationDeny) return isolationDeny
   const keyDenied = denyKeys(auth.user)
   if (keyDenied) return keyDenied
 

@@ -5,6 +5,7 @@ import { requireRole, type User } from '@/lib/auth'
 import { logger } from '@/lib/logger'
 import { mutationLimiter } from '@/lib/rate-limit'
 import { denyKeys } from '@/lib/signed-in'
+import { denyConfinedAgent } from '@/lib/enforcement/workspace-scope'
 import { denyUnscopedResourceForStrictWorkspace } from '@/lib/workspace-isolation'
 
 const id = z.number().int().positive()
@@ -29,6 +30,8 @@ function apply(change: z.infer<typeof changeSchema>): void {
 function access(request: NextRequest, role: 'viewer' | 'operator'): { user: User } | { denied: NextResponse } {
   const auth = requireRole(request, role)
   if ('error' in auth) return { denied: NextResponse.json({ error: auth.error }, { status: auth.status }) }
+  const agentDenied = denyConfinedAgent(auth.user, 'access host sessions')
+  if (agentDenied) return { denied: agentDenied }
   const isolationDenied = denyUnscopedResourceForStrictWorkspace(auth.user, 'local_sessions', new URL(request.url).pathname)
   return isolationDenied ? { denied: isolationDenied } : { user: auth.user }
 }
