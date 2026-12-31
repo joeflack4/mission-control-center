@@ -337,3 +337,7 @@ Maintained by [Nyk](https://nyk.dev). [Sponsor ongoing open-source maintenance](
 ## License
 
 [MIT](LICENSE) © 2026 [Builderz Labs](https://github.com/builderz-labs)
+
+## Issues
+
+[Issues](https://github.com/joeflack4/mission-control-center/issues). For Joe: the [board](https://jf4.dev/mission-control-board), and the [private board](https://jf4.dev/mission-control-private-board) with its [private repo](https://github.com/joeflack4/mission-control-center-private) for security, accounts and hosting.
